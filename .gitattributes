@@ -1,0 +1,17 @@
+# Set default behavior to normalize line endings
+* text=auto
+
+# Source code and scripts
+*.py text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
+*.spec text eol=lf
+
+# Binary 3D and asset files
+*.blend binary
+*.stl binary
+*.exe binary
+*.ico binary
+*.png binary
