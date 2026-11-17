@@ -5,12 +5,12 @@ cd /d "%~dp0"
 set PYTHONUTF8=1
 set PYTHONIOENCODING=utf-8
 
-python main.py
+if exist ".venv\Scripts\python.exe" (set PY=.venv\Scripts\python.exe) else (set PY=python)
+%PY% main.py
 if errorlevel 1 (
     echo.
-    echo [ERROR] Failed to run main.py
-    echo Please make sure dependencies are installed:
-    echo pip install -r requirements.txt
+    echo [ОШИБКА] Не удалось запустить программу.
+    echo Установите зависимости: %PY% -m pip install -r requirements.txt
     echo.
     pause
 )
