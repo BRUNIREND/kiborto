@@ -1,0 +1,165 @@
+# -*- coding: utf-8 -*-
+import os
+import sys
+import threading
+import time
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from app.core.params import ParamCatalog, fmt
+from app.core.session import ProjectSession
+from app.core.repository import ProjectRepository
+from app.core.mesh_io import write_stl
+from app.engine import protocol as P
+
+
+@pytest.fixture
+def cat():
+    return ParamCatalog.load()
+
+
+def test_catalog_loads(cat):
+    assert cat.ids() == ["girth_1", "girth_2", "girth_3", "girth_4", "leg_height", "shell_height"]
+    assert cat.defaults()["girth_1"] == 360
+
+
+def test_parse_and_check(cat):
+    assert cat.parse("350,5") == 350.5
+    assert cat.parse(" 1 200 ") == 1200
+    assert cat.parse("abc") is None
+    assert cat.check_value("girth_1", "")[1] == "Введите значение"
+    assert "число" in cat.check_value("girth_1", "x")[1]
+    assert "Допустимо" in cat.check_value("girth_1", "5")[1]
+    assert cat.check_value("girth_1", "350") == (350.0, None)
+    assert fmt(360.0) == "360" and fmt(12.5) == "12,5"
+
+
+def test_engine_inputs(cat):
+    inputs = cat.engine_inputs(cat.defaults())
+    assert inputs["Socket_8"] == 4
+    assert inputs["Socket_4"] == pytest.approx(360 * cat.engine.unit_scale)
+    assert inputs["Socket_15"] == pytest.approx(390 / 480 * 100)
+    assert "Socket_9" not in inputs and "Socket_16" not in inputs
+
+
+def test_session_flow(cat):
+    s = ProjectSession.new(cat, "Иванов Иван Иванович")
+    assert s.unconfirmed() == cat.ids() and not s.dirty
+    assert s.set_text("girth_1", "370") is True
+    assert s.states["girth_1"].confirmed and s.dirty
+    # некорректное значение — модель не меняется, ошибка у поля
+    before = dict(s.values)
+    assert s.set_text("girth_2", "") is False
+    assert s.states["girth_2"].error == "Введите значение"
+    assert s.values == before
+    # правило: оболочка выше ноги
+    s.set_text("girth_2", "330")
+    assert s.set_text("shell_height", "600") is False
+    assert "не может быть больше" in s.states["shell_height"].error
+    assert s.set_text("leg_height", "700") is True
+    assert s.states["shell_height"].error is None
+    assert s.values["shell_height"] == 600
+
+
+def test_repository_roundtrip(tmp_path, cat):
+    repo = ProjectRepository(tmp_path / "p.db")
+    s = ProjectSession.new(cat, "Петров Алексей")
+    pid = repo.create(s.patient_name, "левая голень", s.snapshot())
+    s.mark_saved(pid)
+    s.set_text("girth_3", "290")
+    repo.save(pid, s.patient_name, s.notes, s.snapshot())
+    time.sleep(1.1)
+    pid2 = repo.create("Смирнова Анна", "", ProjectSession.new(cat, "x").snapshot())
+    recs = repo.list()
+    assert [r.id for r in recs] == [pid2, pid]           # новые сверху
+    assert [r.id for r in repo.list("смирн")] == [pid2]  # поиск без учёта регистра
+    rec = repo.get(pid)
+    restored = ProjectSession.restore(cat, pid, rec.patient_name, rec.notes, rec.created_at, repo.values(pid))
+    assert restored.values["girth_3"] == 290
+    assert restored.states["girth_3"].confirmed and not restored.states["girth_1"].confirmed
+    assert not restored.dirty
+    repo.close()
+
+
+def test_stl(tmp_path):
+    v = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0]], dtype=np.float32)
+    t = np.array([[0, 1, 2]])
+    path = tmp_path / "кириллица.stl"
+    write_stl(path, v, t, scale=10)
+    data = path.read_bytes()
+    assert len(data) == 80 + 4 + 50
+    assert int.from_bytes(data[80:84], "little") == 1
+
+
+def test_protocol_roundtrip():
+    import io
+    buf = io.BytesIO()
+    v = np.random.rand(10, 3).astype(np.float32)
+    t = np.random.randint(0, 10, (7, 3)).astype(np.int32)
+    buf.write(b"Blender 5.2 noise\n\n" + P.READY_MARKER)
+    P.write_frame(buf, P.MESH, P.pack_mesh(5, v, t, {"elapsed_ms": 1}))
+    buf.seek(0)
+    P.wait_ready(buf)
+    kind, payload = P.read_frame(buf)
+    head, v2, t2 = P.unpack_mesh(payload)
+    assert kind == P.MESH and head["seq"] == 5
+    assert np.array_equal(v, v2) and np.array_equal(t, t2)
+
+
+def test_demo_engine_latest_wins(cat, monkeypatch):
+    monkeypatch.setenv("KIBORTO_ENGINE", "demo")
+    monkeypatch.setenv("KIBORTO_DEMO_DELAY", "0.3")
+    from app.engine.locate import locate
+    from app.engine.client import GeometryEngine
+    events = []
+    done = threading.Event()
+
+    def on_event(kind, data):
+        events.append((kind, data))
+        seen = {(d["tag"], d["seq"]) for k, d in events if k == "mesh"}
+        if ("export", 6) in seen and ("view", 5) in seen:
+            done.set()
+
+    eng = GeometryEngine(locate(), on_event)
+    eng.start()
+    base = cat.engine_inputs(cat.defaults())
+    for i in range(5):            # 5 быстрых правок подряд
+        eng.request_view(dict(base, Socket_4=base["Socket_4"] + i))
+    eng.request_export(base)
+    assert done.wait(20), events
+    eng.stop()
+    meshes = [d for k, d in events if k == "mesh"]
+    view_seqs = [d["seq"] for d in meshes if d["tag"] == "view"]
+    assert len(view_seqs) <= 2 and view_seqs[-1] == 5   # промежуточные отброшены
+    assert meshes[-1]["vertices"].shape[1] == 3
+    assert any(k == "ready" for k, _ in events)
+
+
+def test_worker_with_fake_bpy(cat, tmp_path):
+    """worker.py по протоколу: HELO, расчёт, неизвестный вход → предупреждение."""
+    import json, subprocess
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join([str(ROOT / "tests" / "fake_bpy"), str(ROOT)]))
+    proc = subprocess.Popen([sys.executable, "-m", "app.engine.worker", "--config",
+                             str(ROOT / "app" / "config" / "params.json"), "--root", str(ROOT)],
+                            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=ROOT, env=env)
+    P.wait_ready(proc.stdout)
+    kind, payload = P.read_frame(proc.stdout)
+    assert kind == P.HELO, payload
+    info = json.loads(payload)
+    assert info["engine"] == "blender" and info["inputs"]["Socket_4"].startswith("Обхват")
+    inputs = cat.engine_inputs(cat.defaults())
+    inputs["Socket_999"] = 1
+    P.write_json(proc.stdin, P.BULD, {"seq": 7, "inputs": inputs, "quality": "preview"})
+    kind, payload = P.read_frame(proc.stdout)
+    assert kind == P.MESH, payload[:300]
+    head, v, t = P.unpack_mesh(payload)
+    assert head["seq"] == 7 and t.shape == (1, 3)
+    assert v[1, 0] == pytest.approx(inputs["Socket_4"])          # вход дошёл до модели
+    assert any("Socket_999" in w for w in head["warnings"])
+    P.write_frame(proc.stdin, P.QUIT)
+    assert proc.wait(5) == 0
