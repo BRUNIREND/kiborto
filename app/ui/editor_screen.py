@@ -21,7 +21,8 @@ from app.ui.widgets import Card, MessageDialog, Toast, button, icon_button, labe
 
 log = logging.getLogger("editor")
 
-DEBOUNCE_MS = 150
+DEBOUNCE_MS = 150      # пауза после ввода перед быстрым пересчётом
+REFINE_MS = 900        # пауза перед пересчётом в полном качестве
 
 
 class TopBar(Card):
@@ -94,6 +95,11 @@ class EditorScreen(QWidget):
         self._debounce.setSingleShot(True)
         self._debounce.setInterval(DEBOUNCE_MS)
         self._debounce.timeout.connect(self._request_model)
+        # после паузы в редактировании — пересчёт в полном качестве
+        self._refine = QTimer(self)
+        self._refine.setSingleShot(True)
+        self._refine.setInterval(REFINE_MS)
+        self._refine.timeout.connect(self._request_refine)
 
     # ── проект ────────────────────────────────────────────────────────
     def open_session(self, session: ProjectSession) -> None:
@@ -106,6 +112,7 @@ class EditorScreen(QWidget):
             return
         changed = self.session.set_text(pid, text)
         self.panel.refresh(self.session)
+        self._refine.stop()
         if changed:
             self._debounce.start()
 
@@ -127,9 +134,17 @@ class EditorScreen(QWidget):
         engine = self._engine_ref()
         if not self.session or engine is None:
             return
-        self._view_seq = engine.request_view(self.session.engine_inputs())
+        self._refine.stop()
+        self._view_seq = engine.request_view(self.session.engine_inputs(), quality="preview")
         if engine.state in (READY, BUSY):
             self.viewport.set_busy("Обновление модели")
+
+    def _request_refine(self) -> None:
+        engine = self._engine_ref()
+        if not self.session or engine is None or engine.state not in (READY, BUSY):
+            return
+        self._view_seq = engine.request_view(self.session.engine_inputs(), quality="final")
+        self.viewport.set_busy("Уточнение модели")
 
     def on_engine_event(self, kind: str, data: dict) -> None:
         if kind == "state":
@@ -144,6 +159,8 @@ class EditorScreen(QWidget):
             if self.session:
                 self._request_model()
         elif kind == "mesh":
+            log.info("Модель (%s) за %s мс, %s треугольников", data["meta"].get("quality"),
+                     data["meta"].get("elapsed_ms"), len(data["triangles"]))
             if data["tag"] == "export":
                 if self._export is not None and data["seq"] == self._export.seq:
                     self._export.on_mesh(data["vertices"], data["triangles"])
@@ -154,7 +171,8 @@ class EditorScreen(QWidget):
             self.viewport.set_mesh(data["vertices"], data["triangles"])
             if data["seq"] >= self._view_seq:     # промежуточные модели показываем, индикатор держим
                 self.viewport.set_busy(None)
-            log.debug("Модель обновлена за %s мс", data["meta"].get("elapsed_ms"))
+                if data["meta"].get("quality") == "preview":
+                    self._refine.start()
         elif kind == "error":
             if data.get("tag") == "export" and self._export is not None:
                 self._export.on_error(data["message"])
@@ -169,7 +187,10 @@ class EditorScreen(QWidget):
                                                "Перезапустить", self._restart_engine)
             else:
                 # ошибка конкретного расчёта — оставляем последнюю корректную модель
-                self.viewport.set_status_error("Не удалось обновить модель")
+                log.warning("Расчёт не удался: %s", data.get("message"))
+                if data.get("seq", 0) >= self._view_seq:
+                    self.viewport.set_status_error("Модель не построилась при этих значениях — "
+                                                   "показан последний вариант")
 
     def engine_replaced(self) -> None:
         """Новый экземпляр движка — нумерация запросов начинается заново."""

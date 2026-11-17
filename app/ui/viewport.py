@@ -36,6 +36,7 @@ class ViewportCard(Card):
         self._actor = None
         self._floor_actor = None
         self._has_view = False
+        self._message_action = None
 
         root = QVBoxLayout(self)
         root.setContentsMargins(18, 14, 14, 12)
@@ -122,13 +123,12 @@ class ViewportCard(Card):
             self.plotter.enable_terrain_style(mouse_wheel_zooms=True, shift_pans=True)
         except Exception:
             log.debug("terrain style недоступен", exc_info=True)
-        for kwargs in ({"viewport": (0.84, 0.82, 1.0, 1.0), "opacity": 0.85, "color_box": False},
-                       {"viewport": (0.84, 0.82, 1.0, 1.0)}, {}):
-            try:
-                self.plotter.add_box_axes(**kwargs)
-                break
-            except Exception:
-                continue
+        try:
+            self.plotter.add_axes(interactive=False, line_width=3, viewport=(0.86, 0.82, 1.0, 1.0),
+                                  x_color="#D85A30", y_color="#1D9E75", z_color=C.MODEL,
+                                  color=C.TEXT_LABEL)
+        except Exception:
+            log.debug("оси не добавлены", exc_info=True)
         self.stack.addWidget(self.plotter.interactor)
 
     def set_mesh(self, vertices: np.ndarray, triangles: np.ndarray) -> None:
@@ -141,8 +141,8 @@ class ViewportCard(Card):
         if self._mesh is None:
             self._mesh = mesh
             self._actor = self.plotter.add_mesh(
-                self._mesh, color=C.MODEL, smooth_shading=True, specular=0.45, specular_power=24,
-                ambient=0.22, diffuse=0.85, show_edges=False)
+                self._mesh, color=C.MODEL, smooth_shading=True, specular=0.5, specular_power=30,
+                ambient=0.3, diffuse=0.85, show_edges=False)
         else:
             self._mesh.copy_from(mesh, deep=True)
         self._update_floor()
@@ -154,7 +154,7 @@ class ViewportCard(Card):
 
     def _update_floor(self):
         b = self._mesh.bounds
-        size = max(b[1] - b[0], b[3] - b[2], b[5] - b[4]) * 2.2
+        size = max(b[1] - b[0], b[3] - b[2], (b[5] - b[4]) * 0.6) * 1.6
         if size <= 0:
             return
         if self._floor_actor is not None:
@@ -170,8 +170,8 @@ class ViewportCard(Card):
         if self.plotter is None or self._mesh is None:
             return
         self.plotter.view_vector((0.55, -1.0, 0.32), viewup=(0, 0, 1))
-        self.plotter.reset_camera()
-        self.plotter.camera.zoom(1.15)
+        self.plotter.reset_camera(bounds=self._mesh.bounds)   # по модели, без сетки пола
+        self.plotter.camera.zoom(0.9)
         self.plotter.render()
 
     def zoom(self, factor: float):
@@ -202,13 +202,13 @@ class ViewportCard(Card):
     def show_message(self, title: str, text: str, action: Optional[str] = None, on_action=None) -> None:
         self.message_title.setText(title)
         self.message_text.setText(text)
-        try:
-            self.message_btn.clicked.disconnect()
-        except (RuntimeError, TypeError):
-            pass
+        if self._message_action is not None:
+            self.message_btn.clicked.disconnect(self._message_action)
+            self._message_action = None
         if action and on_action:
             self.message_btn.setText(action)
             self.message_btn.clicked.connect(on_action)
+            self._message_action = on_action
             self.message_btn.show()
         else:
             self.message_btn.hide()
