@@ -96,6 +96,48 @@ def main(argv=None) -> int:
             fail(seq, f"Ошибка расчёта модели: {exc}", traceback.format_exc())
 
 
+def _coerce(current, value):
+    if isinstance(current, bool):
+        return bool(value)
+    if isinstance(current, int):
+        return int(round(value))
+    return float(value)
+
+
+def set_modifier_input(mod, key: str, value) -> bool:
+    """Записывает вход Geometry Nodes. Возвращает False, если такого входа нет.
+
+    Blender 5.2+: modifier.properties.inputs.<Socket_N>.value
+    Blender ≤ 5.1: modifier["Socket_N"]
+    """
+    props = getattr(mod, "properties", None)
+    inputs = getattr(props, "inputs", None) if props is not None else None
+    if inputs is not None:
+        item = getattr(inputs, key, None)
+        if item is None or not hasattr(item, "value"):
+            return False
+        item.value = _coerce(item.value, value)
+        return True
+    try:
+        current = mod[key]
+    except (KeyError, TypeError):
+        return False
+    mod[key] = _coerce(current, value)
+    return True
+
+
+def get_modifier_input(mod, key: str):
+    props = getattr(mod, "properties", None)
+    inputs = getattr(props, "inputs", None) if props is not None else None
+    if inputs is not None:
+        item = getattr(inputs, key, None)
+        return getattr(item, "value", None)
+    try:
+        return mod[key]
+    except (KeyError, TypeError):
+        return None
+
+
 class BlenderShell:
     """Обёртка над объектом с модификатором Geometry Nodes."""
 
@@ -115,6 +157,8 @@ class BlenderShell:
         except RuntimeError:
             pass
         self._base_visibility = {m.name: m.show_viewport for m in self.obj.modifiers}
+        self._node_originals = {}       # "Узел/Вход" → исходное значение из .blend
+        self._mod_originals = {}        # "Модификатор.свойство" → исходное значение
 
     def input_names(self):
         names = {}
@@ -124,27 +168,52 @@ class BlenderShell:
                 names[item.identifier] = item.name
         return names
 
-    def _apply_quality(self, quality: str) -> None:
-        off = set(self.cfg.get("quality", {}).get(quality, {}).get("disable_modifiers", []))
+    def _apply_quality(self, quality: str) -> list:
+        """Включает/выключает модификаторы и меняет входы узлов для уровня качества.
+        Все изменения только в памяти: .blend на диске не меняется."""
+        warnings = []
+        q = self.cfg.get("quality", {}).get(quality, {})
+        off = set(q.get("disable_modifiers", []))
         for m in self.obj.modifiers:
             m.show_viewport = self._base_visibility.get(m.name, True) and m.name not in off
+        wanted = dict(q.get("node_inputs", {}))
+        for key in list(self._node_originals):
+            if key not in wanted:
+                wanted[key] = self._node_originals[key]       # вернуть значение из .blend
+        wanted_mod = dict(q.get("modifier_props", {}))
+        for key in list(self._mod_originals):
+            wanted_mod.setdefault(key, self._mod_originals[key])
+        for key, value in wanted_mod.items():
+            mod_name, _, attr = key.partition(".")
+            m = self.obj.modifiers.get(mod_name) if hasattr(self.obj.modifiers, "get") else None
+            if m is None or not hasattr(m, attr):
+                warnings.append(f"Свойство {key} не найдено")
+                continue
+            if key not in self._mod_originals:
+                self._mod_originals[key] = getattr(m, attr)
+            if getattr(m, attr) != value:
+                setattr(m, attr, value)
+        nodes = self.mod.node_group.nodes
+        for key, value in wanted.items():
+            node_name, _, socket_name = key.partition("/")
+            node = nodes.get(node_name)
+            sock = node.inputs.get(socket_name) if node is not None else None
+            if sock is None or not hasattr(sock, "default_value"):
+                warnings.append(f"Узел/вход {key} не найден")
+                continue
+            if key not in self._node_originals:
+                self._node_originals[key] = sock.default_value
+            if sock.default_value != value:
+                sock.default_value = value
+        return warnings
 
     def build(self, inputs: dict, quality: str):
         np = self.np
         warnings = []
-        keys = set(self.mod.keys())
         for key, value in inputs.items():
-            if key not in keys:
+            if not set_modifier_input(self.mod, key, value):
                 warnings.append(f"Вход {key} не найден в модификаторе")
-                continue
-            current = self.mod[key]
-            if isinstance(current, bool):
-                self.mod[key] = bool(value)
-            elif isinstance(current, int):
-                self.mod[key] = int(round(value))
-            else:
-                self.mod[key] = float(value)
-        self._apply_quality(quality)
+        warnings += self._apply_quality(quality)
 
         try:
             self.mod.node_group.interface_update(self.bpy.context)
@@ -164,6 +233,8 @@ class BlenderShell:
             mesh.loop_triangles.foreach_get("vertices", tri)
         finally:
             evaluated.to_mesh_clear()
+        if nt == 0:
+            raise ValueError("модель получилась пустой при этих значениях")
         mw = np.array(self.obj.matrix_world, dtype=np.float64)
         co = co.reshape(-1, 3).astype(np.float64) @ mw[:3, :3].T + mw[:3, 3]
         return co.astype(np.float32), tri.reshape(-1, 3), warnings

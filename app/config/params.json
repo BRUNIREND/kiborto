@@ -14,16 +14,31 @@
       "Socket_7": 0.78
     },
     "quality": {
-      "preview": { "disable_modifiers": [] },
-      "final": { "disable_modifiers": [] }
-    }
+      "preview": {
+        "disable_modifiers": [],
+        "node_inputs": {
+          "Subdivision Surface/Level": 1
+        },
+        "modifier_props": {
+          "Логический.solver": "MANIFOLD"
+        }
+      },
+      "final": {
+        "disable_modifiers": [],
+        "node_inputs": {},
+        "modifier_props": {
+          "Логический.solver": "MANIFOLD"
+        }
+      }
+    },
+    "_quality_comment": "preview — во время ввода (~0,4 с), final — уточнение после паузы и выгрузка (~2 с). Boolean переведён с Exact на Manifold: Exact даёт пустую модель при части замеров (проверено на Blender 5.2.3). node_inputs / modifier_props меняются только в памяти воркера, .blend не трогается."
   },
   "params": [
     {
       "id": "girth_1",
       "label": "Обхват голени — уровень 1",
       "socket": "Socket_4",
-      "default": 360,
+      "default": 240,
       "min": 100,
       "max": 700,
       "level": 1,
@@ -38,7 +53,7 @@
       "id": "girth_2",
       "label": "Обхват голени — уровень 2",
       "socket": "Socket_6",
-      "default": 330,
+      "default": 346,
       "min": 100,
       "max": 700,
       "level": 2,
@@ -53,7 +68,7 @@
       "id": "girth_3",
       "label": "Обхват голени — уровень 3",
       "socket": "Socket_5",
-      "default": 280,
+      "default": 480,
       "min": 100,
       "max": 700,
       "level": 3,
@@ -68,7 +83,7 @@
       "id": "girth_4",
       "label": "Обхват голени — уровень 4",
       "socket": "Socket_14",
-      "default": 230,
+      "default": 356,
       "min": 100,
       "max": 700,
       "level": 4,
@@ -83,7 +98,7 @@
       "id": "leg_height",
       "label": "Высота ноги",
       "socket": "Socket_3",
-      "default": 480,
+      "default": 350,
       "min": 200,
       "max": 1000,
       "measure": "height",
@@ -98,8 +113,13 @@
       "id": "shell_height",
       "label": "Высота оболочки",
       "socket": "Socket_15",
-      "transform": { "type": "percent_of", "param": "leg_height", "min": 1.0, "max": 99.999 },
-      "default": 390,
+      "transform": {
+        "type": "percent_of",
+        "param": "leg_height",
+        "min": 1.0,
+        "max": 99.999
+      },
+      "default": 349,
       "min": 50,
       "max": 1000,
       "measure": "shell",
@@ -112,7 +132,12 @@
     }
   ],
   "rules": [
-    { "type": "less_or_equal", "param": "shell_height", "than": "leg_height",
-      "message": "Высота оболочки не может быть больше высоты ноги" }
-  ]
+    {
+      "type": "less_or_equal",
+      "param": "shell_height",
+      "than": "leg_height",
+      "message": "Высота оболочки не может быть больше высоты ноги"
+    }
+  ],
+  "_defaults_comment": "Значения по умолчанию = модель из .blend моделлера, пересчитанная через unit_scale. Реальные миллиметры появятся, когда моделлер подтвердит коэффициент."
 }
