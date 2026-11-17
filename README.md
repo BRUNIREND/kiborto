@@ -85,8 +85,26 @@ Exact при части замеров возвращает пустую мод�
 
 ## Сборка
 
-`build_win.bat` / `build_mac.sh` → PyInstaller (`kiborto.spec`). Если в окружении
-сборки установлен `bpy`, Blender попадёт внутрь дистрибутива.
+Собирать можно только на той ОС, под которую нужна программа (так устроен PyInstaller).
+Нужен Python 3.13. Окружение сборки создаётся само, вне OneDrive.
+
+| Платформа | Команда | Результат |
+|---|---|---|
+| Windows x64 | `build_win.bat` (двойной клик) | `release/Kiborto-win-x64.zip`, журнал `build_win_log.txt` |
+| macOS Apple Silicon | `./build_mac.sh` на Mac с M-процессором | `release/Kiborto-macos-arm64.zip`, журнал `build_mac_log.txt` |
+| Обе через GitLab CI | задания `build:windows` / `build:macos` в `.gitlab-ci.yml` (запуск вручную или по тегу) | артефакты задания |
+
+Проверка Windows-сборки: `test_build_win.bat` прогоняет фототур собранного exe (`docs/screens_build`).
+
+В сборке два исполняемых файла: `Kiborto` (окно программы) и `KibortoEngine`
+(модуль расчёта, запускается скрыто). Blender (`bpy`) лежит внутри, ставить его не нужно.
+
+**macOS:** сборка подписана ad-hoc, без сертификата Apple. При первом запуске на другом Mac
+нужно сделать правый клик по Kiborto.app → «Открыть». Для нормальной раздачи нужен
+Apple Developer ID ($99/год) и нотаризация.
+
+**GitLab CI для macOS:** раннеры GitLab.com на M1 есть только в тарифах Premium/Ultimate.
+Бесплатный вариант — зарегистрировать раннер на любом Mac команды с тегом `macos-arm64`.
 
 ## Открытые вопросы
 

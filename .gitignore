@@ -62,3 +62,10 @@ docs/screens/*.stl
 docs/screens/*.log
 docs/screens/hang_traceback.txt
 docs/screens/probe_run.txt
+
+# Сборки
+release/
+build_win_log.txt
+build_mac_log.txt
+test_build_log.txt
+docs/screens_build/

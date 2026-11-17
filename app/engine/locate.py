@@ -45,11 +45,19 @@ def _python_worker(module: str, kind: str, description: str) -> EngineLaunch:
     root = str(resource_root())
     if is_frozen():
         flag = "--demo-worker" if kind == "demo" else "--geometry-worker"
-        cmd = [sys.executable, flag, "--config", _config_path(), "--root", root]
+        cmd = [engine_executable(), flag, "--config", _config_path(), "--root", root]
     else:
         cmd = [sys.executable, "-u", "-m", module, "--config", _config_path(), "--root", root]
     env = {"PYTHONPATH": root + os.pathsep + os.environ.get("PYTHONPATH", ""), "PYTHONUTF8": "1"}
     return EngineLaunch(kind, cmd, description, env=env, cwd=root)
+
+
+def engine_executable() -> str:
+    """В сборке воркер — отдельный консольный exe рядом с приложением (KibortoEngine):
+    у оконного exe на Windows нет нормальных stdin/stdout для протокола."""
+    name = "KibortoEngine.exe" if sys.platform == "win32" else "KibortoEngine"
+    sibling = os.path.join(os.path.dirname(sys.executable), name)
+    return sibling if os.path.exists(sibling) else sys.executable
 
 
 def blender_command(blender: str) -> EngineLaunch:
