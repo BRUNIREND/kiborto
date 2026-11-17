@@ -1,0 +1,30 @@
+Blender 5.2.3 LTS
+Модификаторы: GeometryNodes (NODES, viewport=True), Subdivision.001 (SUBSURF, viewport=True), Solidify (SOLIDIFY, viewport=True), Фаска (BEVEL, viewport=False), Логический (BOOLEAN, viewport=True)
+GN Subdivision Level = 3; Grid Vertices X = 257
+вход Socket_8: 4 → 4 
+вход Socket_11: 0.7199996113777161 → 0.7200000286102295 
+вход Socket_12: 0.8999999761581421 → 0.8999999761581421 
+вход Socket_13: 0.9699999690055847 → 0.9700000286102295 
+вход Socket_7: 0.7799999713897705 → 0.7799999713897705 
+вход Socket_4: 6.0 → 9.0 
+вход Socket_6: 8.65999984741211 → 8.25 
+вход Socket_5: 12.0 → 7.0 
+вход Socket_14: 8.890000343322754 → 5.75 
+вход Socket_3: 8.720002174377441 → 12.0 
+вход Socket_15: 99.98999786376953 → 81.25 
+    9095 мс         0 треуг.  полное качество
+    1087 мс     70006 треуг.  стек до «GeometryNodes» включительно
+    1119 мс    279276 треуг.  стек до «Subdivision.001» включительно
+    1183 мс    576568 треуг.  стек до «Solidify» включительно
+    1182 мс    576568 треуг.  стек до «Фаска» включительно
+    8941 мс         0 треуг.  стек до «Логический» включительно
+     858 мс         0 треуг.  GN Subdivision = 0
+    1698 мс         0 треуг.  GN Subdivision = 1
+    3971 мс         0 треуг.  GN Subdivision = 2
+    2057 мс    468476 треуг.  Boolean solver = MANIFOLD, GN Subdivision = 3
+     869 мс    134272 треуг.  Boolean solver = MANIFOLD, GN Subdivision = 2
+     423 мс     41984 треуг.  Boolean solver = MANIFOLD, GN Subdivision = 1
+    2472 мс      7950 треуг.  Boolean solver = FLOAT, GN Subdivision = 3
+    1026 мс      4054 треуг.  Boolean solver = FLOAT, GN Subdivision = 2
+     489 мс      2143 треуг.  Boolean solver = FLOAT, GN Subdivision = 1
+(исходный solver: EXACT)
