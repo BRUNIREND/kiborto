@@ -25,7 +25,7 @@ def cat():
 
 def test_catalog_loads(cat):
     assert cat.ids() == ["girth_1", "girth_2", "girth_3", "girth_4", "leg_height", "shell_height"]
-    assert cat.defaults()["girth_1"] == 360
+    assert cat.defaults()["girth_3"] == 480
 
 
 def test_parse_and_check(cat):
@@ -42,8 +42,8 @@ def test_parse_and_check(cat):
 def test_engine_inputs(cat):
     inputs = cat.engine_inputs(cat.defaults())
     assert inputs["Socket_8"] == 4
-    assert inputs["Socket_4"] == pytest.approx(360 * cat.engine.unit_scale)
-    assert inputs["Socket_15"] == pytest.approx(390 / 480 * 100)
+    assert inputs["Socket_4"] == pytest.approx(6.0)        # как в .blend моделлера
+    assert inputs["Socket_15"] == pytest.approx(349 / 350 * 100)
     assert "Socket_9" not in inputs and "Socket_16" not in inputs
 
 
@@ -59,7 +59,7 @@ def test_session_flow(cat):
     assert s.values == before
     # правило: оболочка выше ноги
     s.set_text("girth_2", "330")
-    assert s.set_text("shell_height", "600") is False
+    assert s.set_text("shell_height", "600") is False   # нога 350
     assert "не может быть больше" in s.states["shell_height"].error
     assert s.set_text("leg_height", "700") is True
     assert s.states["shell_height"].error is None
@@ -161,5 +161,10 @@ def test_worker_with_fake_bpy(cat, tmp_path):
     assert head["seq"] == 7 and t.shape == (1, 3)
     assert v[1, 0] == pytest.approx(inputs["Socket_4"])          # вход дошёл до модели
     assert any("Socket_999" in w for w in head["warnings"])
+    # финальное качество возвращает уровень Subdivision из .blend
+    P.write_json(proc.stdin, P.BULD, {"seq": 8, "inputs": inputs, "quality": "final"})
+    kind, payload = P.read_frame(proc.stdout)
+    head, _, _ = P.unpack_mesh(payload)
+    assert head["quality"] == "final" and not any("Узел" in w for w in head["warnings"])
     P.write_frame(proc.stdin, P.QUIT)
     assert proc.wait(5) == 0
