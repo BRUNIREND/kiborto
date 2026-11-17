@@ -1,0 +1,225 @@
+# -*- coding: utf-8 -*-
+"""3D-просмотр модели (PyVista/VTK) в карточке, как на макете 04_editor.png.
+
+Кнопки масштаба и индикатор «Обновление модели» вынесены за пределы
+OpenGL-области: на Windows нативное окно VTK перекрывает любые виджеты поверх себя.
+"""
+from __future__ import annotations
+
+import logging
+from typing import Optional
+
+import numpy as np
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QStackedWidget, QVBoxLayout, QWidget
+
+from app.ui import icons
+from app.ui.theme import C
+from app.ui.widgets import Card, Spinner, button, icon_button, label, set_prop
+
+log = logging.getLogger("viewport")
+
+try:
+    import pyvista as pv
+    from pyvistaqt import QtInteractor
+    _IMPORT_ERROR = None
+except Exception as exc:  # pragma: no cover — зависит от окружения
+    pv = None
+    QtInteractor = None
+    _IMPORT_ERROR = exc
+
+
+class ViewportCard(Card):
+    def __init__(self, parent=None):
+        super().__init__(parent, shadow=False)
+        self._mesh = None
+        self._actor = None
+        self._floor_actor = None
+        self._has_view = False
+
+        root = QVBoxLayout(self)
+        root.setContentsMargins(18, 14, 14, 12)
+        root.setSpacing(8)
+
+        head = QHBoxLayout()
+        head.addWidget(label("3D-просмотр", "ViewTitle"))
+        head.addStretch(1)
+        self.demo_badge = label("Демо-режим: модель без Blender", "DemoBadge")
+        self.demo_badge.hide()
+        head.addWidget(self.demo_badge)
+        self.status = QWidget()
+        st = QHBoxLayout(self.status)
+        st.setContentsMargins(0, 0, 0, 0)
+        st.setSpacing(6)
+        self.spinner = Spinner()
+        self.status_text = label("", "StatusPill")
+        st.addWidget(self.spinner)
+        st.addWidget(self.status_text)
+        self.status.hide()
+        head.addWidget(self.status)
+        root.addLayout(head)
+
+        body = QHBoxLayout()
+        body.setSpacing(10)
+        self.stack = QStackedWidget()
+        body.addWidget(self.stack, 1)
+
+        side = QVBoxLayout()
+        side.setSpacing(8)
+        side.addSpacing(54)
+        self.btn_in = icon_button(icons.PLUS, "Приблизить", 18, "ViewButton", lambda: self.zoom(1.25))
+        self.btn_out = icon_button(icons.MINUS, "Отдалить", 18, "ViewButton", lambda: self.zoom(0.8))
+        self.btn_fit = icon_button(icons.FIT, "Исходный ракурс", 18, "ViewButton", self.reset_view)
+        for b in (self.btn_in, self.btn_out, self.btn_fit):
+            side.addWidget(b)
+        side.addStretch(1)
+        body.addLayout(side)
+        root.addLayout(body, 1)
+
+        foot = QHBoxLayout()
+        mouse = QLabel()
+        mouse.setPixmap(icons.render(icons._stroke(icons.MOUSE, 16, C.MUTED, 1.6), 16, 16))
+        foot.addWidget(mouse)
+        foot.addWidget(label("Вращение — левая кнопка · Масштаб — колесо · Перемещение — Shift + левая кнопка",
+                             "MutedSmall"))
+        foot.addStretch(1)
+        root.addLayout(foot)
+
+        # страница с сообщением (нет модели / ошибка / модуль не найден)
+        self.message_page = QWidget()
+        mp = QVBoxLayout(self.message_page)
+        mp.addStretch(1)
+        self.message_title = label("", "HintHeading", wrap=True)
+        self.message_title.setAlignment(Qt.AlignCenter)
+        self.message_text = label("", "Muted", wrap=True)
+        self.message_text.setAlignment(Qt.AlignCenter)
+        self.message_btn = button("Повторить", "Secondary")
+        self.message_btn.hide()
+        mp.addWidget(self.message_title)
+        mp.addWidget(self.message_text)
+        mp.addWidget(self.message_btn, 0, Qt.AlignCenter)
+        mp.addStretch(1)
+        self.stack.addWidget(self.message_page)
+
+        self.plotter = None
+        if QtInteractor is None:
+            self.show_message("3D-просмотр недоступен",
+                              "Не установлены компоненты визуализации (pyvista, pyvistaqt).")
+            log.error("pyvista недоступен: %s", _IMPORT_ERROR)
+        else:
+            self._init_plotter()
+            self.show_message("Подготовка модели…", "Модуль расчёта формы запускается.")
+
+    # ── VTK ───────────────────────────────────────────────────────────
+    def _init_plotter(self):
+        self.plotter = QtInteractor(self.stack, auto_update=False)
+        self.plotter.set_background(C.VIEW_BOTTOM, top=C.VIEW_TOP)
+        try:
+            self.plotter.enable_anti_aliasing("fxaa")
+        except Exception:
+            pass
+        try:
+            self.plotter.enable_terrain_style(mouse_wheel_zooms=True, shift_pans=True)
+        except Exception:
+            log.debug("terrain style недоступен", exc_info=True)
+        for kwargs in ({"viewport": (0.84, 0.82, 1.0, 1.0), "opacity": 0.85, "color_box": False},
+                       {"viewport": (0.84, 0.82, 1.0, 1.0)}, {}):
+            try:
+                self.plotter.add_box_axes(**kwargs)
+                break
+            except Exception:
+                continue
+        self.stack.addWidget(self.plotter.interactor)
+
+    def set_mesh(self, vertices: np.ndarray, triangles: np.ndarray) -> None:
+        if self.plotter is None or len(triangles) == 0:
+            return
+        faces = np.hstack([np.full((len(triangles), 1), 3, dtype=np.int64),
+                           triangles.astype(np.int64)]).ravel()
+        mesh = pv.PolyData(np.asarray(vertices, dtype=np.float32), faces)
+        mesh = mesh.compute_normals(cell_normals=False, split_vertices=False, auto_orient_normals=False)
+        if self._mesh is None:
+            self._mesh = mesh
+            self._actor = self.plotter.add_mesh(
+                self._mesh, color=C.MODEL, smooth_shading=True, specular=0.45, specular_power=24,
+                ambient=0.22, diffuse=0.85, show_edges=False)
+        else:
+            self._mesh.copy_from(mesh, deep=True)
+        self._update_floor()
+        self.stack.setCurrentWidget(self.plotter.interactor)
+        if not self._has_view:
+            self._has_view = True
+            self.reset_view()
+        self.plotter.render()
+
+    def _update_floor(self):
+        b = self._mesh.bounds
+        size = max(b[1] - b[0], b[3] - b[2], b[5] - b[4]) * 2.2
+        if size <= 0:
+            return
+        if self._floor_actor is not None:
+            self.plotter.remove_actor(self._floor_actor, render=False)
+        cx, cy = (b[0] + b[1]) / 2, (b[2] + b[3]) / 2
+        floor = pv.Plane(center=(cx, cy, b[4] - size * 0.002), direction=(0, 0, 1),
+                         i_size=size, j_size=size, i_resolution=16, j_resolution=16)
+        self._floor_actor = self.plotter.add_mesh(floor, style="wireframe", color=C.GRID,
+                                                  line_width=1, lighting=False, pickable=False,
+                                                  reset_camera=False)
+
+    def reset_view(self):
+        if self.plotter is None or self._mesh is None:
+            return
+        self.plotter.view_vector((0.55, -1.0, 0.32), viewup=(0, 0, 1))
+        self.plotter.reset_camera()
+        self.plotter.camera.zoom(1.15)
+        self.plotter.render()
+
+    def zoom(self, factor: float):
+        if self.plotter is not None and self._mesh is not None:
+            self.plotter.camera.zoom(factor)
+            self.plotter.render()
+
+    # ── состояние ─────────────────────────────────────────────────────
+    def set_busy(self, text: Optional[str]) -> None:
+        """text=None — скрыть индикатор."""
+        if text:
+            set_prop(self.status_text, "kind", "busy")
+            self.status_text.setText(text)
+            self.spinner.show()
+            self.status.show()
+        else:
+            self.status.hide()
+
+    def set_status_error(self, text: str) -> None:
+        set_prop(self.status_text, "kind", "error")
+        self.status_text.setText(text)
+        self.spinner.hide()
+        self.status.show()
+
+    def set_demo(self, on: bool) -> None:
+        self.demo_badge.setVisible(on)
+
+    def show_message(self, title: str, text: str, action: Optional[str] = None, on_action=None) -> None:
+        self.message_title.setText(title)
+        self.message_text.setText(text)
+        try:
+            self.message_btn.clicked.disconnect()
+        except (RuntimeError, TypeError):
+            pass
+        if action and on_action:
+            self.message_btn.setText(action)
+            self.message_btn.clicked.connect(on_action)
+            self.message_btn.show()
+        else:
+            self.message_btn.hide()
+        self.stack.setCurrentWidget(self.message_page)
+
+    def has_model(self) -> bool:
+        return self._mesh is not None
+
+    def close_plotter(self):
+        if self.plotter is not None:
+            try:
+                self.plotter.close()
+            except Exception:
+                pass
