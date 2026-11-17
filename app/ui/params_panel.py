@@ -76,7 +76,9 @@ class ParamsPanel(Card):
         self.rows: Dict[str, ParamRow] = {}
         for i, p in enumerate(catalog.params):
             self.rows[p.id] = ParamRow(grid, i, p.id, p.label, p.unit, self)
-            grid.setRowMinimumHeight(i * 2, 44)
+            grid.setRowMinimumHeight(i * 2, 50)
+            grid.setRowMinimumHeight(i * 2 + 1, 10)       # зазор между параметрами / место для ошибки
+        grid.setRowStretch(len(catalog.params) * 2, 1)    # лишнее место — вниз, а не между строками
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)

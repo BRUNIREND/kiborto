@@ -22,17 +22,22 @@ def _run_worker(flag: str) -> int:
     return demo_main(argv)
 
 
-def _setup_logging() -> None:
+def _setup_logging(extra_file=None) -> None:
     import logging
     from logging.handlers import RotatingFileHandler
     from app.paths import logs_dir
 
+    fmt = logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
     handler = RotatingFileHandler(logs_dir() / "kiborto.log", maxBytes=2_000_000, backupCount=3,
                                   encoding="utf-8")
-    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+    handler.setFormatter(fmt)
     root = logging.getLogger()
     root.setLevel(logging.DEBUG if os.environ.get("KIBORTO_DEBUG") else logging.INFO)
     root.addHandler(handler)
+    if extra_file:
+        extra = logging.FileHandler(extra_file, mode="w", encoding="utf-8")
+        extra.setFormatter(fmt)
+        root.addHandler(extra)
     if sys.stderr:
         console = logging.StreamHandler()
         console.setLevel(logging.INFO)
@@ -63,8 +68,20 @@ def main() -> int:
         if flag in sys.argv:
             return _run_worker(flag)
 
+    tour_dir = None
+    if "--screenshot-tour" in sys.argv:
+        i = sys.argv.index("--screenshot-tour")
+        tour_dir = os.path.abspath(sys.argv[i + 1] if len(sys.argv) > i + 1 else "docs/screens")
+        os.makedirs(tour_dir, exist_ok=True)
+        from app.devtools.screenshot_tour import prepare_data_dir
+        prepare_data_dir()
+
     _windows_console_utf8()
-    _setup_logging()
+    _setup_logging(os.path.join(tour_dir, "tour.log") if tour_dir else None)
+    if tour_dir:
+        import faulthandler
+        _watchdog = open(os.path.join(tour_dir, "hang_traceback.txt"), "w", encoding="utf-8")
+        faulthandler.dump_traceback_later(240, exit=True, file=_watchdog)
 
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QApplication
@@ -81,7 +98,14 @@ def main() -> int:
     app.setApplicationVersion(__version__)
     apply_theme(app)
     window = MainWindow()
-    window.show()
+    if tour_dir:
+        from app.devtools.screenshot_tour import Tour
+        window.resize(1440, 900)
+        window.show()
+        tour = Tour(window, tour_dir)
+        tour.run()
+    else:
+        window.showMaximized()
     return app.exec()
 
 
