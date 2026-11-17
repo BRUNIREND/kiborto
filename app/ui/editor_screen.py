@@ -1,0 +1,242 @@
+# -*- coding: utf-8 -*-
+"""Редактор оболочки (макет 04_editor.png): верхняя панель, параметры 40%, 3D 60%."""
+from __future__ import annotations
+
+import logging
+from typing import Optional
+
+from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
+
+from app.core.params import ParamCatalog
+from app.core.repository import ProjectRepository
+from app.core.session import ProjectSession
+from app.engine.client import BUSY, FAILED, READY, STARTING
+from app.ui import icons
+from app.ui.dialogs import HintDialog
+from app.ui.export_dialog import ExportDialog
+from app.ui.params_panel import ParamsPanel
+from app.ui.viewport import ViewportCard
+from app.ui.widgets import Card, MessageDialog, Toast, button, icon_button, label, separator
+
+log = logging.getLogger("editor")
+
+DEBOUNCE_MS = 150
+
+
+class TopBar(Card):
+    backRequested = Signal()
+    guideRequested = Signal()
+    settingsRequested = Signal()
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(18, 8, 14, 8)
+        lay.setSpacing(14)
+        logo = QLabel()
+        logo.setPixmap(icons.asset_or_svg("logo", icons.LOGO, 112, 38))
+        lay.addWidget(logo)
+        lay.addWidget(separator(vertical=True))
+        lay.addWidget(label("Редактор оболочки", "TopTitle"))
+        lay.addStretch(1)
+        back = button("Проекты", "Ghost", self.backRequested.emit)
+        back.setIcon(icons.icon(icons.ARROW_LEFT, 16))
+        lay.addWidget(back)
+        lay.addWidget(separator(vertical=True))
+        lay.addWidget(icon_button(icons.HELP, "Обучение и подсказки", 22, on_click=self.guideRequested.emit))
+        lay.addWidget(icon_button(icons.GEAR, "Настройки", 22, on_click=self.settingsRequested.emit))
+        self.setFixedHeight(56)
+
+
+class EditorScreen(QWidget):
+    backRequested = Signal()
+    guideRequested = Signal()
+    settingsRequested = Signal()
+
+    def __init__(self, catalog: ParamCatalog, repo: ProjectRepository, engine_ref, settings_ref, parent=None):
+        super().__init__(parent)
+        self.setObjectName("EditorScreen")
+        self.setAttribute(Qt.WA_StyledBackground, True)
+        self.catalog = catalog
+        self.repo = repo
+        self._engine_ref = engine_ref          # callable → GeometryEngine | None
+        self._settings_ref = settings_ref      # callable → dict
+        self.session: Optional[ProjectSession] = None
+        self._view_seq = 0
+        self._shown_seq = 0
+        self._export: Optional[ExportDialog] = None
+
+        root = QVBoxLayout(self)
+        root.setContentsMargins(14, 12, 14, 14)
+        root.setSpacing(12)
+        self.top = TopBar()
+        self.top.backRequested.connect(self.backRequested)
+        self.top.guideRequested.connect(self.guideRequested)
+        self.top.settingsRequested.connect(self.settingsRequested)
+        root.addWidget(self.top)
+
+        body = QHBoxLayout()
+        body.setSpacing(14)
+        self.panel = ParamsPanel(catalog)
+        self.viewport = ViewportCard()
+        body.addWidget(self.panel, 40)
+        body.addWidget(self.viewport, 60)
+        root.addLayout(body, 1)
+
+        self.panel.paramEdited.connect(self._on_edit)
+        self.panel.paramCommitted.connect(self._on_commit)
+        self.panel.helpRequested.connect(self.show_hint)
+        self.panel.saveRequested.connect(self.save)
+        self.panel.exportRequested.connect(self.export)
+
+        self._debounce = QTimer(self)
+        self._debounce.setSingleShot(True)
+        self._debounce.setInterval(DEBOUNCE_MS)
+        self._debounce.timeout.connect(self._request_model)
+
+    # ── проект ────────────────────────────────────────────────────────
+    def open_session(self, session: ProjectSession) -> None:
+        self.session = session
+        self.panel.load(session)
+        self._request_model()
+
+    def _on_edit(self, pid: str, text: str) -> None:
+        if not self.session:
+            return
+        changed = self.session.set_text(pid, text)
+        self.panel.refresh(self.session)
+        if changed:
+            self._debounce.start()
+
+    def _on_commit(self, pid: str) -> None:
+        if not self.session:
+            return
+        self.session.confirm(pid)
+        self.panel.refresh(self.session)
+
+    def show_hint(self, pid: str) -> None:
+        self.panel.set_help_active(pid, True)
+        try:
+            HintDialog(self, self.catalog.get(pid)).exec()
+        finally:
+            self.panel.set_help_active(pid, False)
+
+    # ── модель ────────────────────────────────────────────────────────
+    def _request_model(self) -> None:
+        engine = self._engine_ref()
+        if not self.session or engine is None:
+            return
+        self._view_seq = engine.request_view(self.session.engine_inputs())
+        if engine.state in (READY, BUSY):
+            self.viewport.set_busy("Обновление модели")
+
+    def on_engine_event(self, kind: str, data: dict) -> None:
+        if kind == "state":
+            state = data["state"]
+            if state == STARTING and not self.viewport.has_model():
+                self.viewport.show_message("Подготовка модели…", "Модуль расчёта формы запускается.")
+            elif state == READY and not self.session:
+                self.viewport.set_busy(None)
+        elif kind == "ready":
+            engine = self._engine_ref()
+            self.viewport.set_demo(bool(engine and engine.info.get("engine") == "demo"))
+            if self.session:
+                self._request_model()
+        elif kind == "mesh":
+            if data["tag"] == "export":
+                if self._export is not None and data["seq"] == self._export.seq:
+                    self._export.on_mesh(data["vertices"], data["triangles"])
+                return
+            if data["seq"] <= self._shown_seq:
+                return                            # пришёл ответ старее показанного
+            self._shown_seq = data["seq"]
+            self.viewport.set_mesh(data["vertices"], data["triangles"])
+            if data["seq"] >= self._view_seq:     # промежуточные модели показываем, индикатор держим
+                self.viewport.set_busy(None)
+            log.debug("Модель обновлена за %s мс", data["meta"].get("elapsed_ms"))
+        elif kind == "error":
+            if data.get("tag") == "export" and self._export is not None:
+                self._export.on_error(data["message"])
+                return
+            if data.get("fatal"):
+                if self._export is not None:
+                    self._export.on_error(data["message"])
+                if self.viewport.has_model():
+                    self.viewport.set_status_error("Модуль расчёта остановлен")
+                else:
+                    self.viewport.show_message("Модель не построена", data["message"],
+                                               "Перезапустить", self._restart_engine)
+            else:
+                # ошибка конкретного расчёта — оставляем последнюю корректную модель
+                self.viewport.set_status_error("Не удалось обновить модель")
+
+    def engine_replaced(self) -> None:
+        """Новый экземпляр движка — нумерация запросов начинается заново."""
+        self._view_seq = 0
+        self._shown_seq = 0
+
+    def show_engine_unavailable(self, message: str) -> None:
+        self.viewport.show_message("Модуль расчёта формы недоступен", message)
+
+    def _restart_engine(self):
+        engine = self._engine_ref()
+        if engine is not None:
+            engine.restart()
+
+    # ── сохранение и выгрузка ─────────────────────────────────────────
+    def save(self) -> bool:
+        s = self.session
+        if not s:
+            return False
+        if s.has_errors():
+            MessageDialog.info(self, "Есть ошибки в параметрах",
+                               "Исправьте поля, отмеченные красным, и сохраните проект ещё раз.")
+            return False
+        try:
+            if s.project_id is None:
+                pid = self.repo.create(s.patient_name, s.notes, s.snapshot())
+            else:
+                pid = s.project_id
+                self.repo.save(pid, s.patient_name, s.notes, s.snapshot())
+            s.mark_saved(pid)
+        except Exception as exc:
+            log.exception("Ошибка сохранения")
+            choice = MessageDialog.ask(
+                self, "Не удалось сохранить проект",
+                "Введённые данные остаются в редакторе. Попробуйте ещё раз.",
+                [("Закрыть", "Secondary"), ("Повторить", "Primary")], details=str(exc))
+            return self.save() if choice == 1 else False
+        Toast.show_text(self.panel, "Проект сохранён")
+        return True
+
+    def export(self) -> None:
+        s = self.session
+        engine = self._engine_ref()
+        if not s:
+            return
+        if s.has_errors():
+            MessageDialog.info(self, "Выгрузка невозможна",
+                               "Исправьте поля, отмеченные красным, и повторите выгрузку.")
+            return
+        if engine is None or engine.state == FAILED:
+            MessageDialog.info(self, "Выгрузка невозможна",
+                               "Модуль расчёта формы не запущен. Откройте «Настройки» и перезапустите его.")
+            return
+        unconfirmed = s.unconfirmed()
+        if unconfirmed:
+            names = "\n".join("• " + self.catalog.get(pid).label for pid in unconfirmed)
+            choice = MessageDialog.ask(
+                self, "Есть неподтверждённые значения",
+                f"Эти параметры остались со значениями по умолчанию:\n{names}\n\n"
+                "Проверьте их перед печатью.",
+                [("Вернуться к параметрам", "Secondary"), ("Всё равно выгрузить", "Primary")], width=520)
+            if choice != 1:
+                return
+        dlg = ExportDialog(self, s.patient_name, self.catalog.engine.unit_scale, self._settings_ref())
+        self._export = dlg
+        dlg.begin(engine.request_export(s.engine_inputs()))
+        try:
+            dlg.exec()
+        finally:
+            self._export = None
