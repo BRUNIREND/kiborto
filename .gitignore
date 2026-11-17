@@ -55,3 +55,10 @@ $RECYCLE.BIN/
 # Проект Kiborto
 .pytest_cache/
 *.db
+
+# Инструменты разработчика
+docs_screens_run.txt
+docs/screens/*.stl
+docs/screens/*.log
+docs/screens/hang_traceback.txt
+docs/screens/probe_run.txt
