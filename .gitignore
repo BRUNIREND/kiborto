@@ -51,3 +51,7 @@ $RECYCLE.BIN/
 # Temporary files & logs
 *.log
 .matplotlib*
+
+# Проект Kiborto
+.pytest_cache/
+*.db
