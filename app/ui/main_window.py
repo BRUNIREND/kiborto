@@ -15,7 +15,7 @@ from app.core.repository import ProjectRepository
 from app.core.session import ProjectSession
 from app.engine.client import GeometryEngine
 from app.engine.locate import EngineNotFound, locate
-from app.paths import database_path
+from app.paths import database_path, resource
 from app.ui import icons
 from app.ui.dialogs import GuideDialog, HintDialog, NewProjectDialog, OpenProjectDialog, SettingsDialog
 from app.ui.editor_screen import EditorScreen
@@ -34,7 +34,8 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Kiborto — моделирование косметической оболочки")
-        self.setWindowIcon(QIcon(icons.render(icons.START_NEW, 64, 64)))
+        app_icon = resource("assets", "ui", "app.png")
+        self.setWindowIcon(QIcon(str(app_icon)) if app_icon.exists() else QIcon(icons.render(icons.START_NEW, 64, 64)))
         self.setMinimumSize(QSize(1100, 700))
         self.resize(1360, 840)
 

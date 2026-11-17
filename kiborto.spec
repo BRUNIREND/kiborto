@@ -1,34 +1,80 @@
 # -*- mode: python ; coding: utf-8 -*-
-# Сборка: pyinstaller kiborto.spec  (Windows и macOS)
-# Модуль bpy (Blender) включается автоматически, если установлен в окружение сборки.
+# Сборка Kiborto (Windows x64 / macOS arm64):  pyinstaller kiborto.spec
+#
+# В папке сборки два исполняемых файла:
+#   Kiborto(.exe)        — приложение (оконное)
+#   KibortoEngine(.exe)  — модуль расчёта формы (консольный, запускается скрыто)
+# Blender (модуль bpy) входит в сборку, если установлен в окружение сборки.
+import os
 import sys
 from PyInstaller.utils.hooks import collect_all
 
-datas = [("app/config/params.json", "app/config"), ("app/engine/worker.py", "app/engine"), ("assets", "assets")]
-binaries, hiddenimports = [], ["pyvistaqt", "vtkmodules.all", "vtkmodules.qt.QVTKRenderWindowInteractor"]
+block_cipher = None
+datas = [
+    ("app/config/params.json", "app/config"),
+    ("assets", "assets"),
+    # Файлы для режима «установленный Blender»: его Python не видит архив PyInstaller
+    ("app/__init__.py", "app"),
+    ("app/engine/__init__.py", "app/engine"),
+    ("app/engine/protocol.py", "app/engine"),
+    ("app/engine/worker.py", "app/engine"),
+]
+binaries = []
+hiddenimports = ["pyvistaqt", "vtkmodules.all", "vtkmodules.qt.QVTKRenderWindowInteractor",
+                 "app.engine.worker", "app.engine.fake_worker", "app.devtools.screenshot_tour"]
 
 for pkg in ("pyvista", "pyvistaqt", "vtkmodules"):
     d, b, h = collect_all(pkg)
     datas += d; binaries += b; hiddenimports += h
 
-try:
-    import bpy  # noqa: F401
+# Скрипты Blender (bpy/5.x/scripts) лежат обычными .py-файлами и импортируют стандартную
+# библиотеку, которую PyInstaller по нашему коду не увидит — кладём её целиком (кроме лишнего).
+from PyInstaller.utils.hooks import collect_submodules
+_skip = {"tkinter", "turtle", "turtledemo", "idlelib", "test", "lib2to3", "ensurepip", "venv",
+         "msilib", "pydoc_data", "this", "antigravity", "__phello__", "_tkinter"}
+hiddenimports += [m for m in sorted(sys.stdlib_module_names) if m not in _skip and not m.startswith("_")]
+for pkg in ("xml", "email", "http", "urllib", "json", "concurrent", "importlib", "ctypes",
+            "sqlite3", "logging", "multiprocessing", "asyncio", "encodings", "html", "zoneinfo",
+            "unittest", "xmlrpc", "wsgiref", "dbm", "curses" if sys.platform != "win32" else "json"):
+    try:
+        hiddenimports += collect_submodules(pkg)
+    except Exception:
+        pass
+
+import glob
+import importlib.util
+_bpy_spec = importlib.util.find_spec("bpy")      # без import: он запускает весь Blender
+if _bpy_spec is not None and _bpy_spec.origin:
     d, b, h = collect_all("bpy")
     datas += d; binaries += b; hiddenimports += h
-except ImportError:
-    print("ВНИМАНИЕ: bpy не установлен — сборка будет искать Blender 5.x на компьютере пользователя")
+    # Пакет bpy — это бинарник bpy/__init__.pyd (.so на macOS): PyInstaller сам его не берёт
+    _bpy_dir = os.path.dirname(_bpy_spec.origin)
+    for f in glob.glob(os.path.join(_bpy_dir, "__init__*.pyd")) + glob.glob(os.path.join(_bpy_dir, "__init__*.so")):
+        binaries.append((f, "bpy"))
+    print(f"bpy: включён в сборку ({_bpy_spec.origin})")
+else:
+    print("ВНИМАНИЕ: bpy не установлен — программе понадобится установленный Blender 5.x")
 
 a = Analysis(["main.py"], pathex=["."], binaries=binaries, datas=datas, hiddenimports=hiddenimports,
-             excludes=["tkinter", "matplotlib", "PyQt5", "PyQt6"], noarchive=False)
+             excludes=["tkinter", "PyQt5", "PyQt6", "IPython", "pytest", "test", "idlelib"], noarchive=False)
 pyz = PYZ(a.pure)
-icon = "assets/ui/app.ico" if sys.platform == "win32" else "assets/ui/app.icns"
-import os
-icon = icon if os.path.exists(icon) else None
 
-exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="Kiborto", console=False, icon=icon,
-          upx=False, argv_emulation=False)
-coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name="Kiborto")
+if sys.platform == "win32":
+    icon = "assets/ui/app.ico"
+elif sys.platform == "darwin":
+    icon = "assets/ui/app.icns"
+else:
+    icon = None
+icon = icon if icon and os.path.exists(icon) else None
+
+app_exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="Kiborto", console=False, icon=icon,
+              upx=False, argv_emulation=False, target_arch=None)
+engine_exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="KibortoEngine", console=True, icon=icon,
+                 upx=False, argv_emulation=False, target_arch=None)
+coll = COLLECT(app_exe, engine_exe, a.binaries, a.datas, strip=False, upx=False, name="Kiborto")
 
 if sys.platform == "darwin":
     app = BUNDLE(coll, name="Kiborto.app", icon=icon, bundle_identifier="ru.kiborto.shell",
-                 info_plist={"NSHighResolutionCapable": True, "LSMinimumSystemVersion": "11.0"})
+                 info_plist={"CFBundleName": "Kiborto", "CFBundleDisplayName": "Kiborto",
+                             "CFBundleShortVersionString": "0.2.0", "NSHighResolutionCapable": True,
+                             "LSMinimumSystemVersion": "12.0"})
