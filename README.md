@@ -43,6 +43,8 @@ app/
   ui/                      PySide6: экраны и окна по макетам (docs/mockups)
 assets/shell.blend         модель оболочки от 3D-моделлера
 docs/mockups/              макеты дизайнера
+docs/design.md             дизайн: принципы, цвета, шрифт, ссылка на Figma
+docs/screens/              скриншоты текущей версии (фототур)
 tests/                     тесты ядра и протокола (без Qt и без Blender)
 ```
 
