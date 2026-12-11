@@ -110,7 +110,7 @@ class MeasureDiagram(QWidget):
             p.setClipPath(leg)
             p.fillPath(shell, QColor(70, 86, 168, 70))
             p.restore()
-            self._dimension(p, 238, top, _FLOOR_Y - 36, accent, "Оболочка")
+            self._dimension(p, 238, top, _FLOOR_Y - 36, accent, "Остаток голени")
 
     @staticmethod
     def _ring(p: QPainter, y: float, x0: float, x1: float, color: QColor, width: float) -> None:

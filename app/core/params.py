@@ -149,7 +149,9 @@ class ParamCatalog:
         for p in self.params:
             value = float(values[p.id])
             t = p.transform or {}
-            if t.get("type") == "percent_of":
+            if t.get("type") == "raw":
+                pass                      # вход модели уже в мм — передаём как есть
+            elif t.get("type") == "percent_of":
                 base = float(values[t["param"]])
                 pct = 100.0 * value / base if base > 0 else 100.0
                 value = min(max(pct, float(t.get("min", 0.0))), float(t.get("max", 100.0)))

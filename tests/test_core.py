@@ -25,7 +25,7 @@ def cat():
 
 def test_catalog_loads(cat):
     assert cat.ids() == ["girth_1", "girth_2", "girth_3", "girth_4", "leg_height", "shell_height"]
-    assert cat.defaults()["girth_3"] == 480
+    assert cat.defaults()["girth_3"] == 464
 
 
 def test_parse_and_check(cat):
@@ -41,10 +41,10 @@ def test_parse_and_check(cat):
 
 def test_engine_inputs(cat):
     inputs = cat.engine_inputs(cat.defaults())
-    assert inputs["Socket_8"] == 4
-    assert inputs["Socket_4"] == pytest.approx(6.0)        # как в .blend моделлера
-    assert inputs["Socket_15"] == pytest.approx(349 / 350 * 100)
-    assert "Socket_9" not in inputs and "Socket_16" not in inputs
+    assert inputs["Socket_3"] == pytest.approx(0.243)       # мм → метры, как в .blend моделлера
+    assert inputs["Socket_2"] == pytest.approx(0.45)
+    assert inputs["Socket_22"] == pytest.approx(429)        # «Длина оставшейся голени, мм» — как есть
+    assert inputs["Socket_19"] == 100 and inputs["Socket_9"] == pytest.approx(0.84)
 
 
 def test_session_flow(cat):
@@ -151,7 +151,7 @@ def test_worker_with_fake_bpy(cat, tmp_path):
     kind, payload = P.read_frame(proc.stdout)
     assert kind == P.HELO, payload
     info = json.loads(payload)
-    assert info["engine"] == "blender" and info["inputs"]["Socket_4"].startswith("Обхват")
+    assert info["engine"] == "blender" and info["inputs"]["Socket_3"].startswith("Обхват")
     inputs = cat.engine_inputs(cat.defaults())
     inputs["Socket_999"] = 1
     P.write_json(proc.stdin, P.BULD, {"seq": 7, "inputs": inputs, "quality": "preview"})
@@ -161,7 +161,7 @@ def test_worker_with_fake_bpy(cat, tmp_path):
     assert head["seq"] == 7 and t.shape == (1, 3)
     assert v[1, 0] == pytest.approx(inputs["Socket_4"])          # вход дошёл до модели
     assert any("Socket_999" in w for w in head["warnings"])
-    # финальное качество возвращает уровень Subdivision из .blend
+    # финальное качество: в новой модели переопределений нет
     P.write_json(proc.stdin, P.BULD, {"seq": 8, "inputs": inputs, "quality": "final"})
     kind, payload = P.read_frame(proc.stdout)
     head, _, _ = P.unpack_mesh(payload)
