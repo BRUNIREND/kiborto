@@ -2,7 +2,8 @@
 """Стартовый экран: логотип и три действия (макет 01_start.png)."""
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QPointF, Qt, Signal
+from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPolygonF
 from PySide6.QtWidgets import QFrame, QGraphicsBlurEffect, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from app.ui import icons
@@ -16,13 +17,13 @@ class StartCard(QFrame):
         super().__init__(parent)
         self.setObjectName("StartCard")
         self.setCursor(Qt.PointingHandCursor)
-        self.setFixedSize(212, 212)
-        add_shadow(self, blur=30, dy=6, alpha=22)
+        self.setFixedSize(248, 248)
+        add_shadow(self, blur=40, dy=10, alpha=26)
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(16, 22, 16, 18)
-        lay.setSpacing(10)
+        lay.setContentsMargins(18, 24, 18, 20)
+        lay.setSpacing(8)
         pic = QLabel()
-        pic.setPixmap(icons.asset_or_svg(asset, svg, 112, 112))
+        pic.setPixmap(icons.asset_or_svg(asset, svg, 136, 136))
         pic.setAlignment(Qt.AlignCenter)
         lay.addWidget(pic, 1)
         text = label(title, "StartCardTitle", wrap=True)
@@ -55,17 +56,17 @@ class StartScreen(QWidget):
         lay.setContentsMargins(40, 40, 40, 40)
         lay.addStretch(3)
         logo = QLabel()
-        logo.setPixmap(icons.asset_or_svg("logo", icons.LOGO, 250, 84))
+        logo.setPixmap(icons.asset_or_svg("logo", icons.LOGO, 300, 101))
         logo.setAlignment(Qt.AlignCenter)
         lay.addWidget(logo)
-        lay.addSpacing(18)
+        lay.addSpacing(22)
         sub = label("Моделирование косметической оболочки", "BrandSubtitle")
         sub.setAlignment(Qt.AlignCenter)
         lay.addWidget(sub)
         lay.addStretch(2)
 
         cards = QHBoxLayout()
-        cards.setSpacing(30)
+        cards.setSpacing(36)
         cards.addStretch(1)
         for title, asset, svg, sig in (
             ("Новый проект", "start_new", icons.START_NEW, self.newProject),
@@ -83,7 +84,23 @@ class StartScreen(QWidget):
         """Размытие фона под модальным окном (как на макетах 02/03)."""
         if on:
             eff = QGraphicsBlurEffect(self.inner)
-            eff.setBlurRadius(14)
+            eff.setBlurRadius(9)
             self.inner.setGraphicsEffect(eff)
         else:
             self.inner.setGraphicsEffect(None)
+
+    def paintEvent(self, ev):
+        """Световые полосы по диагонали, как блики на стекле в макете."""
+        super().paintEvent(ev)
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        w, h = self.width(), self.height()
+        for x0, width, alpha in ((0.08, 0.10, 70), (0.30, 0.05, 45), (0.70, 0.16, 55), (0.92, 0.06, 40)):
+            a, b = w * x0, w * (x0 + width)
+            poly = QPolygonF([QPointF(a, 0), QPointF(b, 0), QPointF(b - h * 0.55, h), QPointF(a - h * 0.55, h)])
+            g = QLinearGradient(0, 0, 0, h)
+            g.setColorAt(0, QColor(255, 255, 255, alpha))
+            g.setColorAt(1, QColor(255, 255, 255, 0))
+            p.setPen(Qt.NoPen)
+            p.setBrush(g)
+            p.drawPolygon(poly)

@@ -1,5 +1,13 @@
 # -*- coding: utf-8 -*-
-"""Цвета, шрифты и таблица стилей по макетам дизайнера (docs/mockups)."""
+"""Цвета, шрифты и таблица стилей по макетам дизайнера (docs/mockups).
+
+Дизайн-токены (docs/design.md):
+  Туман  #E3E8FA  — фон приложения        Стекло  #F6F7FD — карточки
+  Чернила #16154A — текст                 Индиго  #3F3C8F — действия
+  Ночь   #1F1E5C — главная кнопка «Выгрузить»
+  Шрифт Manrope (OFL, кириллица). Шкала: 12 / 13 / 14 / 16 / 20 / 26 px.
+  Единственный яркий элемент экрана — 3D-модель, всё остальное тихое.
+"""
 from __future__ import annotations
 
 from PySide6.QtGui import QColor, QFont, QFontDatabase, QPalette
@@ -38,10 +46,11 @@ class C:
     SUCCESS = "#2F8A5B"
     WARNING = "#B7791F"
     MODEL = "#4656A8"
-    VIEW_TOP = "#FFFFFF"
-    VIEW_BOTTOM = "#EEF1FA"
+    VIEW_TOP = "#FBFCFF"
+    VIEW_BOTTOM = "#ECEFF9"
     GRID = "#D8DDF0"
-    TINT = QColor(222, 228, 250, 150)          # затемнение под модальными окнами
+    TINT = QColor(46, 48, 112, 56)             # мягкое индиговое затемнение под модальными окнами
+    SHADOW = "#2B2E6E"
 
 
 FONT_FAMILIES = ["Manrope", "Montserrat", "Segoe UI", "SF Pro Display", "Helvetica Neue", "Arial"]
@@ -52,9 +61,12 @@ def load_fonts() -> str:
     folder = resource("assets", "fonts")
     if folder.exists():
         for f in sorted(folder.glob("*.[ot]tf")):
+            if "variable" in f.stem.lower():
+                continue          # вариативный исходник: Qt берёт статичные начертания
             fid = QFontDatabase.addApplicationFont(str(f))
             for fam in QFontDatabase.applicationFontFamilies(fid):
-                if fam not in FONT_FAMILIES:
+                # «Manrope Medium» и т. п. — начертания семейства Manrope, а не новые семейства
+                if not any(fam == f0 or fam.startswith(f0 + " ") for f0 in FONT_FAMILIES):
                     FONT_FAMILIES.insert(0, fam)
     available = set(QFontDatabase.families())
     for fam in FONT_FAMILIES:
@@ -76,16 +88,17 @@ QToolTip {{ background: white; color: {TEXT}; border: 1px solid {LINE}; padding:
     background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 {BG_TOP}, stop:1 {BG_BOTTOM});
 }}
 #Card {{ background: {CARD}; border: 1px solid {CARD_BORDER}; border-radius: 16px; }}
+#ViewCard {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {VIEW_TOP}, stop:1 {VIEW_BOTTOM}); border: 1px solid {CARD_BORDER}; border-radius: 16px; }}
 #DialogCard {{ background: #FAFBFF; border: 1px solid white; border-radius: 16px; }}
 
-#BrandSubtitle {{ color: {BRAND_SUB}; font-size: 17px; }}
+#BrandSubtitle {{ color: {BRAND_SUB}; font-size: 19px; font-weight: 500; }}
 #StartCard {{ background: rgba(255,255,255,120); border: 1px solid rgba(255,255,255,220); border-radius: 18px; }}
 #StartCard:hover {{ background: rgba(255,255,255,190); border: 1px solid white; }}
-#StartCardTitle {{ color: #1A1466; font-size: 16px; font-weight: 700; }}
+#StartCardTitle {{ color: #1A1466; font-size: 17px; font-weight: 700; }}
 
-#DialogTitle {{ font-size: 21px; font-weight: 700; color: #0F0F3A; }}
-#DialogSubtitle {{ color: {MUTED}; font-size: 14px; }}
-#FieldLabel {{ font-weight: 700; color: {TEXT}; }}
+#DialogTitle {{ font-size: 22px; font-weight: 800; color: #12114A; }}
+#DialogSubtitle {{ color: {MUTED}; font-size: 14px; font-weight: 500; }}
+#FieldLabel {{ font-weight: 700; color: {TEXT}; font-size: 14px; }}
 #Separator {{ background: {LINE}; min-height: 1px; max-height: 1px; border: none; }}
 #VSeparator {{ background: {LINE}; min-width: 1px; max-width: 1px; border: none; }}
 
@@ -96,13 +109,13 @@ QLineEdit, QPlainTextEdit {{
 QLineEdit:focus, QPlainTextEdit:focus {{ border: 1px solid {FOCUS}; background: white; }}
 QLineEdit[error="true"], QPlainTextEdit[error="true"] {{ border: 1px solid {ERROR}; }}
 
-QPushButton {{ border-radius: 9px; padding: 9px 18px; font-weight: 600; font-size: 14px; }}
+QPushButton {{ border-radius: 10px; padding: 10px 20px; font-weight: 700; font-size: 14px; }}
 QPushButton#Primary {{ background: {ACCENT}; color: white; border: 1px solid {ACCENT}; }}
 QPushButton#Primary:hover {{ background: {ACCENT_HOVER}; }}
 QPushButton#Primary:disabled {{ background: #A9A8CF; border-color: #A9A8CF; }}
 QPushButton#Secondary {{ background: rgba(255,255,255,200); color: {ACCENT}; border: 2px solid {ACCENT}; }}
 QPushButton#Secondary:hover {{ background: white; }}
-QPushButton#Dark {{ background: {DARK}; color: white; border: none; font-size: 16px; padding: 12px; }}
+QPushButton#Dark {{ background: {DARK}; color: white; border: none; font-size: 16px; padding: 13px; }}
 QPushButton#Dark:hover {{ background: {DARK_HOVER}; }}
 QPushButton#Dark:disabled {{ background: #8C8CB0; }}
 QPushButton#Outline {{ background: rgba(255,255,255,170); color: {DARK}; border: 2px solid {DARK}; font-size: 16px; padding: 11px; }}
@@ -124,40 +137,42 @@ QToolButton#ViewButton {{
 }}
 QToolButton#ViewButton:hover {{ background: white; border-color: {FOCUS}; }}
 
-#TopTitle {{ font-size: 16px; font-weight: 700; }}
+#TopTitle {{ font-size: 16px; font-weight: 700; color: #12114A; }}
 #CaptionSmall {{ color: {TEXT_LABEL}; font-size: 12px; }}
-#PatientName {{ font-size: 21px; font-weight: 700; color: #0F0F3A; }}
+#PatientName {{ font-size: 24px; font-weight: 800; color: #12114A; }}
 #Muted {{ color: {MUTED}; }}
 #MutedSmall {{ color: {MUTED}; font-size: 12px; }}
-#SectionTitle {{ font-size: 20px; font-weight: 700; color: #0F0F3A; }}
-#ParamLabel {{ color: {TEXT_LABEL}; font-size: 14px; }}
-#ParamSub {{ color: {MUTED}; font-size: 11px; }}
+#SectionTitle {{ font-size: 20px; font-weight: 800; color: #12114A; }}
+#ParamLabel {{ color: {TEXT_LABEL}; font-size: 15px; font-weight: 500; }}
+#ParamSub {{ color: {MUTED}; font-size: 12px; }}
 #ParamError {{ color: {ERROR}; font-size: 12px; }}
 
 #NumberField {{ background: {FIELD_BG}; border: 1px solid {FIELD_BORDER}; border-radius: 8px; }}
 #NumberField[focus="true"] {{ border: 1px solid {FOCUS}; background: white; }}
 #NumberField[error="true"] {{ border: 1px solid {ERROR}; background: {ERROR_SOFT}; }}
-#NumberField QLineEdit {{ background: transparent; border: none; padding: 6px 4px 6px 10px; font-size: 16px; }}
+#NumberField QLineEdit {{ background: transparent; border: none; padding: 7px 4px 7px 12px; font-size: 17px; font-weight: 600; }}
 #NumberField QLineEdit[default="true"] {{ color: {DEFAULT_VALUE}; }}
-#NumberUnit {{ color: {MUTED}; font-size: 11px; padding-right: 10px; }}
+#NumberUnit {{ color: {MUTED}; font-size: 12px; padding-right: 12px; }}
 
-#ViewTitle {{ color: {TEXT_LABEL}; font-size: 13px; }}
+#ViewTitle {{ color: {TEXT_LABEL}; font-size: 13px; font-weight: 600; }}
 #StatusPill {{ background: {ACCENT_SOFT}; border-radius: 11px; padding: 3px 10px; color: {ACCENT}; font-size: 12px; }}
 #StatusPill[kind="error"] {{ background: {ERROR_SOFT}; color: {ERROR}; }}
+#StepNum {{ background: {ACCENT}; color: white; border-radius: 13px; font-weight: 800; font-size: 13px; }}
 #DemoBadge {{ background: #FFF3DC; color: {WARNING}; border-radius: 11px; padding: 3px 10px; font-size: 12px; }}
 
-#HintHeading {{ font-size: 18px; font-weight: 700; color: #0F0F3A; }}
-#HintText {{ color: {TEXT_LABEL}; font-size: 14px; }}
+#HintHeading {{ font-size: 18px; font-weight: 800; color: #12114A; }}
+#HintText {{ color: {TEXT_LABEL}; font-size: 15px; }}
 #HintImage {{ background: white; border-radius: 12px; border: 1px solid {LINE}; }}
 
 QTableView {{
     background: white; border: 1px solid {LINE}; border-radius: 10px; gridline-color: transparent;
     selection-background-color: {SELECTED}; selection-color: {TEXT}; outline: none;
 }}
-QTableView::item {{ padding: 6px 10px; border-bottom: 1px solid #EEF0F8; }}
+QTableView::item {{ padding: 6px 12px; border-bottom: 1px solid #EEF0F8; }}
+QTableView::item:hover {{ background: #F1F3FD; }}
 QTableView::item:selected {{ background: {SELECTED}; color: {TEXT}; }}
 QHeaderView::section {{
-    background: {TABLE_HEAD}; color: {TEXT}; font-weight: 700; border: none; padding: 7px 10px;
+    background: {TABLE_HEAD}; color: {TEXT}; font-weight: 700; border: none; padding: 9px 12px;
 }}
 QScrollBar:vertical {{ background: transparent; width: 8px; margin: 2px; }}
 QScrollBar::handle:vertical {{ background: #BFC5E6; border-radius: 4px; min-height: 30px; }}
@@ -165,7 +180,8 @@ QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; }}
 QScrollArea {{ background: transparent; border: none; }}
 QScrollArea > QWidget > QWidget {{ background: transparent; }}
 
-#Toast {{ background: {DARK}; color: white; border-radius: 10px; padding: 10px 16px; font-weight: 600; }}
+#Toast {{ background: {DARK}; border-radius: 20px; }}
+#ToastText {{ color: white; font-weight: 700; font-size: 14px; }}
 #StageRow QLabel {{ font-size: 15px; }}
 """
 
@@ -174,6 +190,7 @@ def apply_theme(app: QApplication) -> None:
     family = load_fonts()
     app.setStyle("Fusion")
     base = QFont(family, 10)
+    base.setHintingPreference(QFont.PreferNoHinting)
     base.setStyleStrategy(QFont.PreferAntialias)
     app.setFont(base)
     pal = app.palette()

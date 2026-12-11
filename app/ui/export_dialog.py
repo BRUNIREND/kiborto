@@ -11,8 +11,8 @@ from pathlib import Path
 from typing import Optional
 
 import numpy as np
-from PySide6.QtCore import QObject, Signal
-from PySide6.QtWidgets import QFileDialog, QHBoxLayout, QLabel, QWidget
+from PySide6.QtCore import QObject, Qt, Signal
+from PySide6.QtWidgets import QFileDialog, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from app.core.mesh_io import write_stl
 from app.export import slicer
@@ -37,10 +37,14 @@ class StageRow(QWidget):
         self.spinner = Spinner(18)
         self.text = label(text)
         self.note = label("", "MutedSmall", wrap=True)
-        lay.addWidget(self.icon)
-        lay.addWidget(self.spinner)
-        lay.addWidget(self.text)
-        lay.addWidget(self.note, 1)
+        self.note.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        lay.addWidget(self.icon, 0, Qt.AlignTop)
+        lay.addWidget(self.spinner, 0, Qt.AlignTop)
+        col = QVBoxLayout()
+        col.setSpacing(2)
+        col.addWidget(self.text)
+        col.addWidget(self.note)
+        lay.addLayout(col, 1)
         self.set(PENDING)
 
     def set(self, state: int, note: str = ""):
@@ -53,6 +57,7 @@ class StageRow(QWidget):
         self.icon.setPixmap(icons.render(icons._stroke(body, 20, color, 2.2), 20, 20))
         self.text.setStyleSheet(f"color: {C.MUTED if state == PENDING else C.TEXT};")
         self.note.setText(note)
+        self.note.setVisible(bool(note))
 
 
 class _Relay(QObject):
