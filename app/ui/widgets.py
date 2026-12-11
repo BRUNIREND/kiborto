@@ -95,7 +95,7 @@ class NumberField(QFrame):
         lay.setSpacing(0)
         lay.addWidget(self.edit, 1)
         lay.addWidget(self.unit)
-        self.setFixedWidth(118)
+        self.setFixedSize(128, 42)
         self.edit.textEdited.connect(self.textEdited)
         self.edit.editingFinished.connect(self.committed)
         self.edit.installEventFilter(self)
@@ -253,20 +253,27 @@ class MessageDialog(OverlayDialog):
 
 
 class Toast(QFrame):
-    """Короткое уведомление («Проект сохранён»), исчезает само."""
+    """Короткое уведомление («Проект сохранён»): плашка с галочкой по центру верхней панели, исчезает сама."""
 
     def __init__(self, parent: QWidget, text: str, ms: int = 2400):
-        super().__init__(parent.window(), Qt.ToolTip | Qt.FramelessWindowHint)
+        host = parent.window()
+        super().__init__(host, Qt.ToolTip | Qt.FramelessWindowHint)
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_DeleteOnClose)
-        inner = label(text, "Toast")
+        pill = QFrame()
+        pill.setObjectName("Toast")
+        row = QHBoxLayout(pill)
+        row.setContentsMargins(16, 10, 20, 10)
+        row.setSpacing(10)
+        mark = QLabel()
+        mark.setPixmap(icons.render(icons._stroke(icons.CHECK, 18, "#FFFFFF", 2.4), 18, 18))
+        row.addWidget(mark)
+        row.addWidget(label(text, "ToastText"))
         lay = QHBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
-        lay.addWidget(inner)
+        lay.addWidget(pill)
         self.adjustSize()
-        anchor = parent.mapToGlobal(QPoint(parent.width() // 2 - self.width() // 2,
-                                           parent.height() - self.height() - 16))
-        self.move(anchor)
+        self.move(host.mapToGlobal(QPoint(host.width() // 2 - self.width() // 2, 40 - self.height() // 2 + 2)))
         QTimer.singleShot(ms, self.close)
 
     @classmethod

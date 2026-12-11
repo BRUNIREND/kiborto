@@ -150,7 +150,8 @@ class EditorScreen(QWidget):
         if kind == "state":
             state = data["state"]
             if state == STARTING and not self.viewport.has_model():
-                self.viewport.show_message("Подготовка модели…", "Модуль расчёта формы запускается.")
+                self.viewport.show_message("Подготовка модели…", "Модуль расчёта формы запускается. "
+                                           "Это занимает несколько секунд.", busy=True)
             elif state == READY and not self.session:
                 self.viewport.set_busy(None)
         elif kind == "ready":

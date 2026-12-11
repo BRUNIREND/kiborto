@@ -29,10 +29,16 @@ except Exception as exc:  # pragma: no cover — зависит от окруж�
     _IMPORT_ERROR = exc
 
 
+def _rgb(hex_color: str) -> tuple:
+    h = hex_color.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
 class ViewportCard(Card):
     def __init__(self, parent=None):
-        super().__init__(parent, shadow=False)
+        super().__init__(parent, shadow=False, name="ViewCard")
         self._mesh = None
+        self._shadow_actor = None
         self._actor = None
         self._floor_actor = None
         self._has_view = False
@@ -81,7 +87,7 @@ class ViewportCard(Card):
         mouse = QLabel()
         mouse.setPixmap(icons.render(icons._stroke(icons.MOUSE, 16, C.MUTED, 1.6), 16, 16))
         foot.addWidget(mouse)
-        foot.addWidget(label("Вращение — левая кнопка · Масштаб — колесо · Перемещение — Shift + левая кнопка",
+        foot.addWidget(label("Левая кнопка мыши — повернуть, колесо — приблизить, Shift + левая кнопка — сдвинуть",
                              "MutedSmall"))
         foot.addStretch(1)
         root.addLayout(foot)
@@ -90,6 +96,9 @@ class ViewportCard(Card):
         self.message_page = QWidget()
         mp = QVBoxLayout(self.message_page)
         mp.addStretch(1)
+        self.message_spinner = Spinner(28)
+        mp.addWidget(self.message_spinner, 0, Qt.AlignCenter)
+        mp.addSpacing(10)
         self.message_title = label("", "HintHeading", wrap=True)
         self.message_title.setAlignment(Qt.AlignCenter)
         self.message_text = label("", "Muted", wrap=True)
@@ -109,7 +118,8 @@ class ViewportCard(Card):
             log.error("pyvista недоступен: %s", _IMPORT_ERROR)
         else:
             self._init_plotter()
-            self.show_message("Подготовка модели…", "Модуль расчёта формы запускается.")
+            self.show_message("Подготовка модели…", "Модуль расчёта формы запускается. Это занимает несколько секунд.",
+                              busy=True)
 
     # ── VTK ───────────────────────────────────────────────────────────
     def _init_plotter(self):
@@ -123,13 +133,63 @@ class ViewportCard(Card):
             self.plotter.enable_terrain_style(mouse_wheel_zooms=True, shift_pans=True)
         except Exception:
             log.debug("terrain style недоступен", exc_info=True)
+        self._add_orientation_cube()
+        self.stack.addWidget(self.plotter.interactor)
+
+    def _add_orientation_cube(self):
+        """Белый куб ориентации с буквами осей в углу, как на макете."""
+        try:
+            from vtkmodules.vtkRenderingAnnotation import vtkAnnotatedCubeActor
+            cube = vtkAnnotatedCubeActor()
+            for face, txt in (("XPlus", "X"), ("XMinus", "X"), ("YPlus", "Y"), ("YMinus", "Y"),
+                              ("ZPlus", "Z"), ("ZMinus", "Z")):
+                getattr(cube, f"Set{face}FaceText")(txt)
+                getattr(cube, f"Get{face}FaceProperty")().SetColor(*_rgb(C.ACCENT))
+            cube.SetFaceTextScale(0.38)
+            prop = cube.GetCubeProperty()
+            prop.SetColor(1.0, 1.0, 1.0)
+            prop.SetAmbient(0.6)
+            prop.SetDiffuse(0.5)
+            cube.SetTextEdgesVisibility(False)
+            cube.SetCubeVisibility(True)
+            cube.GetAssembly()
+            self.plotter.add_orientation_widget(cube, interactive=False, viewport=(0.86, 0.80, 1.0, 1.0))
+            return
+        except Exception:
+            log.debug("куб ориентации недоступен", exc_info=True)
         try:
             self.plotter.add_axes(interactive=False, line_width=3, viewport=(0.86, 0.82, 1.0, 1.0),
                                   x_color="#D85A30", y_color="#1D9E75", z_color=C.MODEL,
                                   color=C.TEXT_LABEL)
         except Exception:
             log.debug("оси не добавлены", exc_info=True)
-        self.stack.addWidget(self.plotter.interactor)
+
+    def _update_shadow(self):
+        """Мягкая тень-пятно под моделью: диск с прозрачностью от центра к краю."""
+        b = self._mesh.bounds
+        rx, ry = (b[1] - b[0]) / 2, (b[3] - b[2]) / 2
+        r = max(rx, ry) * 1.7
+        if r <= 0:
+            return
+        if self._shadow_actor is not None:
+            self.plotter.remove_actor(self._shadow_actor, render=False)
+        disc = pv.Disc(center=((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, b[4] + r * 0.004),
+                       inner=0.0, outer=r, normal=(0, 0, 1), r_res=12, c_res=72)
+        pts = disc.points
+        cx, cy = pts[:, 0].mean(), pts[:, 1].mean()
+        dist = np.hypot(pts[:, 0] - cx, pts[:, 1] - cy) / r          # 0 в центре, 1 на краю
+        disc.points[:, 0] = cx + (pts[:, 0] - cx) * (rx / max(rx, ry))
+        disc.points[:, 1] = cy + (pts[:, 1] - cy) * (ry / max(rx, ry))
+        t = np.clip((1.0 - dist) / 0.45, 0, 1)                      # край тени — мягкий
+        alpha = (t * t * (3 - 2 * t)) * 0.30
+        disc["d"] = dist
+        try:
+            self._shadow_actor = self.plotter.add_mesh(
+                disc, scalars="d", cmap=[C.SHADOW, C.SHADOW], opacity=alpha, show_scalar_bar=False,
+                lighting=False, pickable=False, reset_camera=False)
+        except Exception:
+            log.debug("тень не добавлена", exc_info=True)
+            self._shadow_actor = None
 
     def set_mesh(self, vertices: np.ndarray, triangles: np.ndarray) -> None:
         if self.plotter is None or len(triangles) == 0:
@@ -146,6 +206,7 @@ class ViewportCard(Card):
         else:
             self._mesh.copy_from(mesh, deep=True)
         self._update_floor()
+        self._update_shadow()
         self.stack.setCurrentWidget(self.plotter.interactor)
         if not self._has_view:
             self._has_view = True
@@ -167,11 +228,21 @@ class ViewportCard(Card):
                                                   reset_camera=False)
 
     def reset_view(self):
+        """Исходный ракурс: камера смотрит на модель спереди-сбоку-сверху, модель занимает ~80% высоты."""
         if self.plotter is None or self._mesh is None:
             return
-        self.plotter.view_vector((0.55, -1.0, 0.32), viewup=(0, 0, 1))
-        self.plotter.reset_camera(bounds=self._mesh.bounds)   # по модели, без сетки пола
-        self.plotter.camera.zoom(0.9)
+        b = self._mesh.bounds
+        center = np.array([(b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2])
+        radius = 0.5 * float(np.linalg.norm([b[1] - b[0], b[3] - b[2], b[5] - b[4]]))
+        direction = np.array([0.55, -1.0, 0.32])
+        direction /= np.linalg.norm(direction)
+        cam = self.plotter.camera
+        angle = np.radians(cam.view_angle or 30.0)
+        dist = radius / np.sin(angle / 2) * 1.18
+        cam.focal_point = tuple(center)
+        cam.position = tuple(center + direction * dist)
+        cam.up = (0.0, 0.0, 1.0)
+        self.plotter.renderer.ResetCameraClippingRange()
         self.plotter.render()
 
     def zoom(self, factor: float):
@@ -199,7 +270,9 @@ class ViewportCard(Card):
     def set_demo(self, on: bool) -> None:
         self.demo_badge.setVisible(on)
 
-    def show_message(self, title: str, text: str, action: Optional[str] = None, on_action=None) -> None:
+    def show_message(self, title: str, text: str, action: Optional[str] = None, on_action=None,
+                     busy: bool = False) -> None:
+        self.message_spinner.setVisible(busy)
         self.message_title.setText(title)
         self.message_text.setText(text)
         if self._message_action is not None:

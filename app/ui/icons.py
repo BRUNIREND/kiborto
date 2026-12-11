@@ -1,5 +1,8 @@
 # -*- coding: utf-8 -*-
-"""Векторные иконки и логотип (временные — до получения исходников от дизайнера).
+"""Векторные иконки и логотип.
+
+Иллюстрации стартового экрана — в «глиняном» объёмном стиле макетов: градиент
+индиго от светлого к тёмному, мягкий блик, тень-эллипс под предметом.
 
 Если дизайнер положит PNG/SVG в assets/ui/ с теми же именами
 (logo, start_new, start_open, start_guide), они заменят встроенные.
@@ -26,31 +29,36 @@ LOGO = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 84">
   <circle cx="26" cy="72" r="3.8" fill="#2E2A7A"/>
 </svg>"""
 
-START_NEW = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-  <rect x="34" y="16" width="22" height="44" rx="11" transform="rotate(-38 45 38)" fill="#8D9BE3"/>
-  <rect x="38" y="20" width="9" height="36" rx="4.5" transform="rotate(-38 45 38)" fill="#B3BFF5"/>
-  <circle cx="59" cy="58" r="10" fill="#7B8AD8"/>
-  <circle cx="57" cy="56" r="4" fill="#B3BFF5"/>
-  <rect x="47" y="58" width="20" height="36" rx="10" transform="rotate(12 57 76)" fill="#8D9BE3"/>
-  <rect x="51" y="62" width="7" height="28" rx="3.5" transform="rotate(12 57 76)" fill="#B3BFF5"/>
-  <circle cx="49" cy="94" r="7" fill="#7B8AD8"/>
-  <path d="M42,94 L74,94 C82,94 84,104 76,106 L44,106 C38,106 37,96 42,94 Z" fill="#8D9BE3"/>
-  <rect x="83" y="16" width="9" height="27" rx="3" fill="#8D9BE3"/>
-  <rect x="74" y="25" width="27" height="9" rx="3" fill="#8D9BE3"/>
+START_NEW = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C9D1FA"/><stop offset="1" stop-color="#6A78D2"/></linearGradient><linearGradient id="bv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#AEB9F3"/><stop offset="1" stop-color="#5D6AC6"/></linearGradient><linearGradient id="bh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B7C1F6"/><stop offset="1" stop-color="#6774CF"/></linearGradient><linearGradient id="pa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F6FF"/><stop offset="1" stop-color="#D7DDF8"/></linearGradient></defs>
+<ellipse cx="52" cy="109" rx="24" ry="4.5" fill="#5B67C4" opacity="0.2"/>
+<path d="M30,24 C40,18 62,13 74,14 C76,14 77,16 76.5,18 C74,40 70,64 66,96 C65.5,102 61,106 54,106 L48,106 C41,106 37,102 36.5,96 C34,70 31,46 28.5,28 C28.3,26 28.8,24.8 30,24 Z" fill="url(#bh)"/>
+<path d="M30,24 C40,18 62,13 74,14 C76,14 77,16 76.5,18 C66,17 44,21 33,27 C31,28 29.5,27 30,24 Z" fill="#4F5BB8"/>
+<path d="M33,27 C44,21 66,17 76.5,18 C76,20 75,22 74,23 C63,22 45,25 35,31 Z" fill="#3F4AA3" opacity="0.6"/>
+<path d="M44,26 C44.5,50 46,76 49,104" fill="none" stroke="#FFFFFF" stroke-width="2.2" opacity="0.45" stroke-linecap="round"/>
+<path d="M40,34 C41,52 42,70 44,90" fill="none" stroke="#FFFFFF" stroke-width="5" opacity="0.18" stroke-linecap="round"/>
+<rect x="87" y="14" width="9" height="27" rx="3.5" fill="url(#bv)"/>
+<rect x="78" y="23" width="27" height="9" rx="3.5" fill="url(#bh)"/>
+<rect x="88.5" y="16" width="2.5" height="9" rx="1.2" fill="#FFFFFF" opacity="0.55"/>
 </svg>"""
 
-START_OPEN = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-  <rect x="30" y="18" width="52" height="62" rx="6" transform="rotate(-8 56 49)" fill="#DDE3FB" stroke="#AEB9EE" stroke-width="1.5"/>
-  <rect x="40" y="22" width="52" height="62" rx="6" fill="#EEF1FD" stroke="#AEB9EE" stroke-width="1.5"/>
-  <path d="M60,36 L70,44 L66,60 L74,62" fill="none" stroke="#7B8AD8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M14,50 C14,46 17,44 21,44 L46,44 L52,50 L99,50 C103,50 106,53 106,57 L106,96 C106,101 102,104 97,104 L23,104 C18,104 14,101 14,96 Z" fill="#7B8AD8"/>
-  <path d="M10,62 C10,58 13,56 17,56 L103,56 C108,56 111,59 110,63 L106,98 C105,102 102,104 98,104 L22,104 C18,104 15,102 14,98 Z" fill="#8D9BE3"/>
-  <rect x="22" y="64" width="78" height="5" rx="2.5" fill="#A9B5F0"/>
+START_OPEN = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C9D1FA"/><stop offset="1" stop-color="#6A78D2"/></linearGradient><linearGradient id="bv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#AEB9F3"/><stop offset="1" stop-color="#5D6AC6"/></linearGradient><linearGradient id="bh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B7C1F6"/><stop offset="1" stop-color="#6774CF"/></linearGradient><linearGradient id="pa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F6FF"/><stop offset="1" stop-color="#D7DDF8"/></linearGradient></defs>
+<ellipse cx="60" cy="108" rx="44" ry="5" fill="#5B67C4" opacity="0.18"/>
+<path d="M16,40 C16,36 19,33 23,33 L44,33 L51,40 L97,40 C101,40 104,43 104,47 L104,96 C104,100 101,103 97,103 L23,103 C19,103 16,100 16,96 Z" fill="#6A78D2"/>
+<rect x="30" y="20" width="50" height="62" rx="5" transform="rotate(-9 55 51)" fill="url(#pa)" stroke="#C3CBF3" stroke-width="1"/>
+<rect x="40" y="24" width="50" height="62" rx="5" fill="url(#pa)" stroke="#C3CBF3" stroke-width="1"/>
+<rect x="48" y="33" width="20" height="4" rx="2" fill="#8F9DE6"/>
+<rect x="48" y="41" width="32" height="3" rx="1.5" fill="#C3CBF3"/>
+<rect x="48" y="47" width="28" height="3" rx="1.5" fill="#C3CBF3"/>
+<path d="M12,58 C11,54 14,51 18,51 L102,51 C106,51 109,54 108,58 L104,97 C103.5,100.5 100.5,103 97,103 L23,103 C19.5,103 16.5,100.5 16,97 Z" fill="url(#b)"/>
+<path d="M17,57 L103,57 L102,64 L18,64 Z" fill="#FFFFFF" opacity="0.3"/>
 </svg>"""
 
-START_GUIDE = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-  <path fill-rule="evenodd" fill="#7B8AD8" d="M52.0,22.0 L58.3,14.5 L64.3,16.2 L66.0,25.8 L70.0,28.6 L79.6,26.9 L83.2,32.0 L78.3,40.4 L79.6,45.1 L88.0,50.0 L87.5,56.3 L78.3,59.6 L76.2,64.0 L79.6,73.1 L75.1,77.6 L66.0,74.2 L61.6,76.3 L58.3,85.5 L52.0,86.0 L47.1,77.6 L42.4,76.3 L34.0,81.2 L28.9,77.6 L30.6,68.0 L27.8,64.0 L18.2,62.3 L16.5,56.3 L24.0,50.0 L24.4,45.1 L18.2,37.7 L20.8,32.0 L30.6,32.0 L34.0,28.6 L34.0,18.8 L39.7,16.2 L47.1,22.4 Z M64.0,50.0 A12,12 0 1,0 40.0,50.0 A12,12 0 1,0 64.0,50.0 Z"/>
-  <path fill-rule="evenodd" fill="#A9B5F0" d="M88.0,65.0 L92.9,59.5 L97.6,60.9 L98.6,68.2 L101.4,70.6 L108.8,70.1 L111.1,74.4 L106.6,80.3 L107.0,84.0 L112.5,88.9 L111.1,93.6 L103.8,94.6 L101.4,97.4 L101.9,104.8 L97.6,107.1 L91.7,102.6 L88.0,103.0 L83.1,108.5 L78.4,107.1 L77.4,99.8 L74.6,97.4 L67.2,97.9 L64.9,93.6 L69.4,87.7 L69.0,84.0 L63.5,79.1 L64.9,74.4 L72.2,73.4 L74.6,70.6 L74.1,63.2 L78.4,60.9 L84.3,65.4 Z M96.0,84.0 A8,8 0 1,0 80.0,84.0 A8,8 0 1,0 96.0,84.0 Z"/>
+START_GUIDE = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C9D1FA"/><stop offset="1" stop-color="#6A78D2"/></linearGradient><linearGradient id="bv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#AEB9F3"/><stop offset="1" stop-color="#5D6AC6"/></linearGradient><linearGradient id="bh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B7C1F6"/><stop offset="1" stop-color="#6774CF"/></linearGradient><linearGradient id="pa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F6FF"/><stop offset="1" stop-color="#D7DDF8"/></linearGradient></defs>
+<ellipse cx="62" cy="110" rx="40" ry="5" fill="#5B67C4" opacity="0.18"/>
+<path fill-rule="evenodd" fill="url(#b)" d="M50.0,20.0 L56.3,12.5 L62.3,14.2 L64.0,23.8 L68.0,26.6 L77.6,24.9 L81.2,30.0 L76.3,38.4 L77.6,43.1 L86.0,48.0 L85.5,54.3 L76.3,57.6 L74.2,62.0 L77.6,71.1 L73.1,75.6 L64.0,72.2 L59.6,74.3 L56.3,83.5 L50.0,84.0 L45.1,75.6 L40.4,74.3 L32.0,79.2 L26.9,75.6 L28.6,66.0 L25.8,62.0 L16.2,60.3 L14.5,54.3 L22.0,48.0 L22.4,43.1 L16.2,35.7 L18.8,30.0 L28.6,30.0 L32.0,26.6 L32.0,16.8 L37.7,14.2 L45.1,20.4 Z M62.0,48.0 A12,12 0 1,0 38.0,48.0 A12,12 0 1,0 62.0,48.0 Z"/>
+<circle cx="50" cy="48" r="20" fill="none" stroke="#FFFFFF" stroke-width="3" opacity="0.25"/>
+<path fill-rule="evenodd" fill="url(#bv)" d="M86.0,63.0 L90.9,57.5 L95.6,58.9 L96.6,66.2 L99.4,68.6 L106.8,68.1 L109.1,72.4 L104.6,78.3 L105.0,82.0 L110.5,86.9 L109.1,91.6 L101.8,92.6 L99.4,95.4 L99.9,102.8 L95.6,105.1 L89.7,100.6 L86.0,101.0 L81.1,106.5 L76.4,105.1 L75.4,97.8 L72.6,95.4 L65.2,95.9 L62.9,91.6 L67.4,85.7 L67.0,82.0 L61.5,77.1 L62.9,72.4 L70.2,71.4 L72.6,68.6 L72.1,61.2 L76.4,58.9 L82.3,63.4 Z M94.0,82.0 A8,8 0 1,0 78.0,82.0 A8,8 0 1,0 94.0,82.0 Z"/>
+<circle cx="86" cy="82" r="14" fill="none" stroke="#FFFFFF" stroke-width="2.5" opacity="0.3"/>
 </svg>"""
 
 def _stroke(body: str, size: int = 24, color: str = INK, width: float = 1.8) -> str:

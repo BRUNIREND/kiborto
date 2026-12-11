@@ -41,10 +41,11 @@ class Tour(QObject):
         self.out = Path(out_dir)
         self.out.mkdir(parents=True, exist_ok=True)
         self._wait_left = 0
-        self.steps = [self.seed, self.start, self.new_dialog, self.open_dialog, self.editor,
+        self.steps = [self.seed, self.start, self.new_dialog, self.open_dialog, self.guide,
+                      self.settings_dialog, self.editor_loading, self.editor,
                       self.wait_model, self.editor_shot, self.live_edit,
                       self.wait_model, self.editor_live, self.hint, self.errors, self.export_confirm,
-                      self.unsaved, self.export_run, self.wait_export, self.finish]
+                      self.unsaved, self.toast, self.export_run, self.wait_export, self.finish]
 
     def run(self):
         QTimer.singleShot(1200, self.next)
@@ -80,7 +81,8 @@ class Tour(QObject):
             except Exception:
                 log.exception("Не удалось снять 3D-вид")
         if overlay is not None:
-            p.drawPixmap(0, 0, overlay.grab())
+            off = overlay.mapToGlobal(QPoint(0, 0)) - self.w.mapToGlobal(QPoint(0, 0))
+            p.drawPixmap(off, overlay.grab())
         p.end()
         path = self.out / f"{name}.png"
         pm.save(str(path))
@@ -120,6 +122,38 @@ class Tour(QObject):
         dlg.show()
         QTimer.singleShot(500, lambda: (self.shot("03_open_project", dlg), dlg.done(0),
                                         self.w.start.set_blurred(False), self.later(400)))
+
+    def guide(self):
+        from app.ui.dialogs import GuideDialog
+        self.w.start.set_blurred(True)
+        dlg = GuideDialog(self.w, self.w.catalog)
+        dlg.show()
+        QTimer.singleShot(500, lambda: (self.shot("10_guide", dlg), dlg.done(0),
+                                        self.w.start.set_blurred(False), self.later(400)))
+
+    def settings_dialog(self):
+        from app.ui.dialogs import SettingsDialog
+        dlg = SettingsDialog(self.w, self.w.settings, self.w.engine_status())
+        dlg.show()
+        QTimer.singleShot(500, lambda: (self.shot("11_settings", dlg), dlg.done(0), self.later(400)))
+
+    def editor_loading(self):
+        """Состояние «модель ещё готовится» — как видит его пользователь при первом открытии."""
+        from app.core.session import ProjectSession
+        s = ProjectSession.new(self.w.catalog, "Петров Алексей Сергеевич")
+        self.w.editor.session = s
+        self.w.editor.panel.load(s)
+        self.w.stack.setCurrentWidget(self.w.editor)
+        vp = self.w.editor.viewport
+        vp.show_message("Подготовка модели…", "Модуль расчёта формы запускается. Это занимает несколько секунд.",
+                        busy=True)
+        QTimer.singleShot(400, lambda: (self.shot("12_editor_loading"), self.later(200)))
+
+    def toast(self):
+        from app.ui.widgets import Toast
+        t = Toast(self.w.editor.panel, "Проект сохранён")
+        t.show()
+        QTimer.singleShot(300, lambda: (self.shot("13_toast", t), t.close(), self.later(300)))
 
     def editor(self):
         from app.core.session import ProjectSession
