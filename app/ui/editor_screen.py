@@ -66,6 +66,8 @@ class EditorScreen(QWidget):
         self.session: Optional[ProjectSession] = None
         self._view_seq = 0
         self._shown_seq = 0
+        q = catalog.engine.quality
+        self._needs_refine = q.get("preview", {}) != q.get("final", {})   # превью отличается от финала
         self._export: Optional[ExportDialog] = None
 
         root = QVBoxLayout(self)
@@ -172,7 +174,7 @@ class EditorScreen(QWidget):
             self.viewport.set_mesh(data["vertices"], data["triangles"])
             if data["seq"] >= self._view_seq:     # промежуточные модели показываем, индикатор держим
                 self.viewport.set_busy(None)
-                if data["meta"].get("quality") == "preview":
+                if data["meta"].get("quality") == "preview" and self._needs_refine:
                     self._refine.start()
         elif kind == "error":
             if data.get("tag") == "export" and self._export is not None:

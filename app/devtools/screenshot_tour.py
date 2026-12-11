@@ -207,11 +207,11 @@ class Tour(QObject):
 
     def errors(self):
         ed = self.w.editor
-        for pid, text in (("girth_2", ""), ("shell_height", "420")):
+        for pid, text in (("girth_2", ""), ("shell_height", "480")):
             ed.panel.rows[pid].field.set_text(text)
             ed._on_edit(pid, text)
         self.shot("06_field_errors")
-        for pid, text in (("girth_2", "350"), ("shell_height", "349")):
+        for pid, text in (("girth_2", "350"), ("shell_height", "429")):
             ed.panel.rows[pid].field.set_text(text)
             ed._on_edit(pid, text)
         self.later()

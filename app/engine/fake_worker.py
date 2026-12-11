@@ -16,18 +16,21 @@ import numpy as np
 
 from app.engine import protocol as P
 
-GIRTHS = ("Socket_4", "Socket_6", "Socket_5", "Socket_14")
-RATIOS = ("Socket_11", "Socket_12", "Socket_13", "Socket_7")
+# Раскладка входов как в Косметическая_оболочка_3.blend («Форма • 4 сечения»), метры
+GIRTHS = ("Socket_3", "Socket_4", "Socket_5", "Socket_6")
+RATIOS = ("Socket_9", "Socket_10", "Socket_11", "Socket_12")
+LEVELS = (0.0, 0.42, 0.78, 1.0)
 
 
 def build_demo(inputs: dict, segments: int = 96, rows: int = 60):
-    girth = np.array([max(float(inputs.get(k, 8.0)), 0.5) for k in GIRTHS])
+    girth = np.array([max(float(inputs.get(k, 0.3)), 0.01) for k in GIRTHS])
     ratio = np.array([float(inputs.get(k, 1.0)) or 1.0 for k in RATIOS])
-    height = max(float(inputs.get("Socket_3", 12.0)), 1.0)
-    pct = min(max(float(inputs.get("Socket_15", 100.0)), 1.0), 100.0) / 100.0
-    thickness = 0.06 * float(np.mean(girth)) / 8.0
+    height = max(float(inputs.get("Socket_2", 0.45)), 0.01)
+    residual = float(inputs.get("Socket_22", height * 1000.0)) / 1000.0      # мм → м
+    pct = min(max(residual / height, 0.01), 1.0)
+    thickness = 0.002
 
-    z_levels = np.linspace(0.0, height, 4)
+    z_levels = height * np.array(LEVELS)
     z = np.linspace(0.0, height * pct, rows)
     g = np.interp(z, z_levels, girth)
     r = np.interp(z, z_levels, ratio)

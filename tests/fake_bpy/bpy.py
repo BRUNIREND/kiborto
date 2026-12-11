@@ -17,7 +17,8 @@ class _Item:
         self.item_type, self.in_out, self.identifier, self.name = "SOCKET", "INPUT", ident, name
 
 class _Iface:
-    items_tree = [_Item("Socket_4", "Обхват 1-ой окружности"), _Item("Socket_8", "Кол-во колец")]
+    items_tree = [_Item("Socket_2", "Высота"), _Item("Socket_3", "Обхват на уровне 0"),
+                  _Item("Socket_4", "Обхват на уровне 0,42"), _Item("Socket_22", "Длина оставшейся голени, мм")]
 
 class _Sock:
     def __init__(self, v): self.default_value = v
@@ -39,8 +40,11 @@ class _Inputs:
 class _Props:
     def __init__(self):
         self.inputs = _Inputs()
-        for k, v in dict(Socket_4=6.0, Socket_8=4, Socket_15=99.0, Socket_3=8.7, Socket_6=8.0, Socket_5=12.0,
-                         Socket_14=8.9, Socket_11=0.7, Socket_12=0.9, Socket_13=0.97, Socket_7=0.78).items():
+        vals = dict(Socket_2=0.45, Socket_3=0.2432, Socket_4=0.337, Socket_5=0.464, Socket_6=0.4206,
+                    Socket_9=0.84, Socket_10=0.88, Socket_11=0.93, Socket_12=0.94, Socket_13=0.0,
+                    Socket_14=-0.0005, Socket_15=0.005, Socket_16=0.004, Socket_17=0.0101, Socket_18=0.0,
+                    Socket_19=100.0, Socket_20=0.08, Socket_21=148.88, Socket_22=428.94)
+        for k, v in vals.items():
             setattr(self.inputs, k, _Val(v))
 
 class _Mod:
@@ -76,7 +80,7 @@ class _Mods(list):
 
 class _Obj:
     def __init__(self):
-        self.modifiers = _Mods([_Mod("GeometryNodes"), _Mod("Фаска")])
+        self.modifiers = _Mods([_Mod("Форма • 4 сечения"), _Mod("Стенка • 2 мм • равномерная")])
         self.hide_viewport = False
         self.matrix_world = np.eye(4).tolist()
     def hide_set(self, v): pass
@@ -85,9 +89,14 @@ class _Obj:
     def to_mesh(self): return _Mesh(self.modifiers[0].properties.inputs.Socket_4.value)
     def to_mesh_clear(self): pass
 
+class _Objs(dict):
+    """Как bpy.data.objects: по имени — объект, перебор — тоже объекты."""
+    def __iter__(self):
+        return iter(list(self.values()))
+
 class _Data:
     loaded = None
-    objects = {"Cube": _Obj()}
+    objects = _Objs({"Голень • новая • 4 сечения": _Obj(), "Магниты • 9 пар • шаг 50 мм": _Obj()})
 data = _Data()
 
 class _DG:

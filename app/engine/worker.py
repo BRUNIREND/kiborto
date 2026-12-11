@@ -147,6 +147,10 @@ class BlenderShell:
             raise FileNotFoundError(blend_path)
         bpy.ops.wm.open_mainfile(filepath=blend_path, load_ui=False)
         self.obj = bpy.data.objects[cfg["object"]]
+        if cfg.get("hide_other_objects"):
+            for other in bpy.data.objects:
+                if other is not self.obj:
+                    other.hide_viewport = True     # не считаем в depsgraph
         self.mod = self.obj.modifiers[cfg["modifier"]]
         if self.mod.type != "NODES":
             raise TypeError(f"Модификатор {cfg['modifier']} не Geometry Nodes")
