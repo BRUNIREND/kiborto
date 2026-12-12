@@ -64,15 +64,8 @@ jobs:
         shell: pwsh
         run: Get-Content build_win_log.txt -Tail 40
 
-      - name: Проверка собранной программы (фототур)
-        continue-on-error: true
-        shell: cmd
-        env:
-          WORK: ${{ runner.temp }}\KibortoBuild
-        run: |
-          call test_build_win.bat
-          type test_build_log.txt
-          type docs\screens_build\tour.log
+      # Фототур собранного exe здесь не запускаем: у раннеров GitHub нет OpenGL для 3D-просмотра.
+      # Проверка — test_build_win.bat на обычном компьютере.
 
       - uses: actions/upload-artifact@v4
         with:
@@ -84,7 +77,4 @@ jobs:
         if: always()
         with:
           name: build-win-log
-          path: |
-            build_win_log.txt
-            test_build_log.txt
-            docs/screens_build/
+          path: build_win_log.txt
