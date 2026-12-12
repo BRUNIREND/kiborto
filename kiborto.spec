@@ -77,4 +77,11 @@ if sys.platform == "darwin":
     app = BUNDLE(coll, name="Kiborto.app", icon=icon, bundle_identifier="ru.kiborto.shell",
                  info_plist={"CFBundleName": "Kiborto", "CFBundleDisplayName": "Kiborto",
                              "CFBundleShortVersionString": "0.2.0", "NSHighResolutionCapable": True,
-                             "LSMinimumSystemVersion": "12.0"})
+                             "LSMinimumSystemVersion": "12.0",
+                             # PyInstaller ставит LSBackgroundOnly=True, если в сборке есть EXE с console=True
+                             # (у нас это KibortoEngine). Тогда macOS считает программу фоновой: нет значка
+                             # в Dock, окно не становится активным и не получает клавиатуру. Явно выключаем.
+                             "LSBackgroundOnly": False,
+                             "LSUIElement": False,
+                             "CFBundleExecutable": "Kiborto",
+                             "NSPrincipalClass": "NSApplication"})
