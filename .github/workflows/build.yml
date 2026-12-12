@@ -1,0 +1,90 @@
+# Сборки Kiborto: macOS (Apple Silicon) и Windows x64.
+# Бесплатные раннеры GitHub для публичных репозиториев. Результаты — артефакты во вкладке Actions.
+name: build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, feature/blender-engine-ui]
+    tags: ["v*"]
+
+jobs:
+  macos-arm64:
+    runs-on: macos-latest   # Apple Silicon (arm64)
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        id: py
+        with:
+          python-version: "3.13"
+
+      - name: Сборка
+        env:
+          PYBASE: ${{ steps.py.outputs.python-path }}
+          WORK: ${{ runner.temp }}/KibortoBuild
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          chmod +x build_mac.sh
+          ./build_mac.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kiborto-macos-arm64
+          path: release/Kiborto-macos-arm64.zip
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-mac-log
+          path: build_mac_log.txt
+
+  windows-x64:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        id: py
+        with:
+          python-version: "3.13"
+
+      - name: Сборка
+        shell: cmd
+        env:
+          PYBASE: ${{ steps.py.outputs.python-path }}
+          WORK: ${{ runner.temp }}\KibortoBuild
+        run: call build_win.bat
+
+      - name: Журнал сборки
+        if: always()
+        shell: pwsh
+        run: Get-Content build_win_log.txt -Tail 40
+
+      - name: Проверка собранной программы (фототур)
+        continue-on-error: true
+        shell: cmd
+        env:
+          WORK: ${{ runner.temp }}\KibortoBuild
+        run: |
+          call test_build_win.bat
+          type test_build_log.txt
+          type docs\screens_build\tour.log
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kiborto-win-x64
+          path: release/Kiborto-win-x64.zip
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-win-log
+          path: |
+            build_win_log.txt
+            test_build_log.txt
+            docs/screens_build/

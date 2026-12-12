@@ -8,14 +8,14 @@ rem ============================================================
 setlocal
 chcp 65001 >nul
 cd /d "%~dp0"
-set "WORK=%LOCALAPPDATA%\KibortoBuild"
+if not defined WORK set "WORK=%LOCALAPPDATA%\KibortoBuild"
 set "LOG=%~dp0build_win_log.txt"
 set PYTHONUTF8=1
 if not exist "%WORK%" mkdir "%WORK%"
 > "%LOG%" echo [%date% %time%] Сборка Kiborto для Windows
 
-set "PYBASE="
-if exist "C:\Python313\python.exe" set "PYBASE=C:\Python313\python.exe"
+rem PYBASE можно задать заранее (так делает GitHub Actions)
+if not defined PYBASE if exist "C:\Python313\python.exe" set "PYBASE=C:\Python313\python.exe"
 if not defined PYBASE (
   py -3.13 -c "import sys; print(sys.executable)" > "%WORK%\py.txt" 2>nul
   if not errorlevel 1 set /p PYBASE=<"%WORK%\py.txt"
@@ -55,5 +55,7 @@ echo Папка программы: %WORK%\dist\Kiborto >> "%LOG%"
 goto end
 :fail
 echo [%date% %time%] ОШИБКА СБОРКИ - подробности выше >> "%LOG%"
+endlocal
+exit /b 1
 :end
 endlocal
