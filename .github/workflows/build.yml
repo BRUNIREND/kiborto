@@ -29,6 +29,16 @@ jobs:
           chmod +x build_mac.sh
           ./build_mac.sh
 
+      - name: Проверка Info.plist (обычное приложение, не фоновое)
+        env:
+          WORK: ${{ runner.temp }}/KibortoBuild
+        run: |
+          PL="$WORK/dist/Kiborto.app/Contents/Info.plist"
+          plutil -p "$PL"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$PL")" = "Kiborto"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :LSBackgroundOnly' "$PL")" = "false"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :LSUIElement' "$PL")" = "false"
+
       - uses: actions/upload-artifact@v4
         with:
           name: Kiborto-macos-arm64
