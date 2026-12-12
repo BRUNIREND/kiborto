@@ -3,7 +3,8 @@ rem Проверка собранной программы: фототур в do
 setlocal
 chcp 65001 >nul
 cd /d "%~dp0"
-set "EXE=%LOCALAPPDATA%\KibortoBuild\dist\Kiborto\Kiborto.exe"
+if not defined WORK set "WORK=%LOCALAPPDATA%\KibortoBuild"
+set "EXE=%WORK%\dist\Kiborto\Kiborto.exe"
 if not exist "%EXE%" (
   echo Сначала запустите build_win.bat > test_build_log.txt
   goto end
