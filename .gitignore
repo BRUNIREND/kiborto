@@ -69,3 +69,7 @@ build_win_log.txt
 build_mac_log.txt
 test_build_log.txt
 docs/screens_build/
+
+# Локальное
+.mypy_cache/
+_figma_upload.bat

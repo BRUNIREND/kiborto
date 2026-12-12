@@ -1,0 +1,42 @@
+# Сборка Kiborto для macOS на Apple Silicon (бесплатные раннеры GitHub для публичных репозиториев).
+# Результат: артефакт Kiborto-macos-arm64 (zip с Kiborto.app) во вкладке Actions.
+name: build-macos
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, feature/blender-engine-ui]
+    tags: ["v*"]
+
+jobs:
+  macos-arm64:
+    runs-on: macos-14
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        id: py
+        with:
+          python-version: "3.13"
+
+      - name: Сборка
+        env:
+          PYBASE: ${{ steps.py.outputs.python-path }}
+          WORK: ${{ runner.temp }}/KibortoBuild
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          chmod +x build_mac.sh
+          ./build_mac.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kiborto-macos-arm64
+          path: release/Kiborto-macos-arm64.zip
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-mac-log
+          path: build_mac_log.txt
