@@ -1,0 +1,35 @@
+# Обновляет uv.lock, когда меняется pyproject.toml (или по кнопке Run workflow),
+# коммитит его в ту же ветку и перезапускает сборку уже с точными версиями.
+name: lock
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, feature/blender-engine-ui]
+    paths: [pyproject.toml]
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  uv-lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: uv lock
+        run: uv lock
+      - name: Коммит uv.lock
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet --exit-code -- uv.lock && git ls-files --error-unmatch uv.lock >/dev/null 2>&1; then
+            echo "uv.lock не изменился"; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add uv.lock
+          git commit -m "deps: обновлён uv.lock"
+          git push
+          gh workflow run build.yml --ref "${GITHUB_REF_NAME}"

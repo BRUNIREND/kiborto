@@ -1,0 +1,38 @@
+# Зависимости Kiborto. Менеджер — uv (https://docs.astral.sh/uv/).
+#   uv sync                  — окружение для разработки (интерфейс + bpy + pytest)
+#   uv run python main.py    — запуск
+#   uv add <пакет>           — добавить зависимость (обновит uv.lock)
+# uv.lock фиксирует точные версии всего дерева пакетов: у всех и в CI ставится одно и то же.
+
+[project]
+name = "kiborto"
+version = "0.2.0"
+description = "Моделирование косметической оболочки голени"
+requires-python = ">=3.13,<3.14"   # bpy 5.2 выпускается только под Python 3.13
+dependencies = [
+    "PySide6-Essentials>=6.8",   # без WebEngine и Addons: −250 МБ в сборке
+    "pyvista>=0.44",
+    "pyvistaqt>=0.11",
+    "numpy>=2.0",
+]
+
+[dependency-groups]
+# Модуль расчёта формы: Blender как Python-библиотека (~350 МБ, без окна Blender).
+# Для разработки без него можно указать установленный Blender 5.x в «Настройках»
+# или через KIBORTO_BLENDER и ставить окружение командой `uv sync --no-group engine`.
+engine = ["bpy==5.2.*"]
+dev = ["pytest>=8"]
+build = ["pyinstaller>=6.10"]
+
+[tool.uv]
+package = false                      # это приложение, а не библиотека
+default-groups = ["dev", "engine"]
+# Платформы, под которые есть колёса bpy: Windows x64, Mac на Apple Silicon, Linux x64.
+environments = [
+    "sys_platform == 'win32' and platform_machine == 'AMD64'",
+    "sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -24,13 +24,19 @@ done
 [ -n "$PYBASE" ] || { echo "Нужен Python 3.13: brew install python@3.13"; exit 1; }
 echo "Python: $PYBASE ($("$PYBASE" -c 'import platform; print(platform.machine())'))"
 
-[ -x "$WORK/venv/bin/python" ] || "$PYBASE" -m venv "$WORK/venv"
-PY="$WORK/venv/bin/python"
+# uv: берём из PATH, иначе ставим в отдельное мини-окружение
+UV="$(command -v uv || true)"
+if [ -z "$UV" ]; then
+  [ -x "$WORK/uvtool/bin/uv" ] || { "$PYBASE" -m venv "$WORK/uvtool" && "$WORK/uvtool/bin/python" -m pip install -q --disable-pip-version-check uv; }
+  UV="$WORK/uvtool/bin/uv"
+fi
+echo "uv: $("$UV" --version)"
 
-"$PY" -m pip install --disable-pip-version-check -q --upgrade pip
-"$PY" -m pip install --disable-pip-version-check -r requirements.txt pyinstaller
-"$PY" -m pip install --disable-pip-version-check -r requirements-engine.txt \
-  || echo "ВНИМАНИЕ: bpy не установился — сборка будет без встроенного Blender"
+# Окружение сборки — вне папки проекта; точные версии из uv.lock (если он уже есть)
+export UV_PROJECT_ENVIRONMENT="$WORK/venv"
+LOCK=""; [ -f uv.lock ] && LOCK="--locked"
+"$UV" sync $LOCK --python "$PYBASE" --group build
+PY="$WORK/venv/bin/python"
 
 "$PY" -m pytest -q tests
 "$PY" -m PyInstaller --noconfirm --clean --log-level WARN \

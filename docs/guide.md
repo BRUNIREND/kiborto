@@ -54,7 +54,7 @@ Kiborto ставится распаковкой архива: Blender, Python и
    chmod +x build_mac.sh
    ./build_mac.sh
    ```
-3. Скрипт создаст окружение в `~/Library/Caches/KibortoBuild` (вне папки проекта), поставит зависимости и `bpy`, прогонит тесты и соберёт `Kiborto.app` с подписью ad-hoc.
+3. Скрипт создаст окружение в `~/Library/Caches/KibortoBuild` (вне папки проекта), поставит через uv зависимости и `bpy` строго по `uv.lock`, прогонит тесты и соберёт `Kiborto.app` с подписью ad-hoc.
 4. Результат — `release/Kiborto-macos-arm64.zip`, полный журнал — `build_mac_log.txt`. Проверьте: распакуйте архив и откройте `Kiborto.app` правым щелчком → «Открыть».
 
 Повторная сборка после `git pull` — снова `./build_mac.sh`, окружение переиспользуется и всё идёт в разы быстрее.
@@ -62,13 +62,12 @@ Kiborto ставится распаковкой архива: Blender, Python и
 ### Запуск без сборки (для разработки)
 
 ```bash
-python3.13 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt -r requirements-engine.txt
-python main.py
+brew install uv
+uv sync
+uv run python main.py
 ```
 
-Для проверки интерфейса без модуля Blender: `KIBORTO_ENGINE=demo python main.py`.
+Для проверки интерфейса без модуля Blender: `KIBORTO_ENGINE=demo uv run python main.py`.
 
 ### Сборка через GitLab CI
 
