@@ -8,23 +8,26 @@
 
 ## Быстрый старт (разработка)
 
-Нужен **Python 3.13**: этого требует модуль Blender `bpy` 5.1+.
+Нужен **Python 3.13** (этого требует модуль Blender `bpy` 5.2) и **[uv](https://docs.astral.sh/uv/)** —
+менеджер зависимостей. Поставить uv: `winget install astral-sh.uv` (Windows) или `brew install uv` (macOS).
 
 ```bash
-python -m venv .venv
-.venv\Scripts\activate            # macOS: source .venv/bin/activate
-pip install -r requirements.txt
+uv sync                  # .venv с интерфейсом, bpy и pytest — версии строго из uv.lock
+uv run python main.py    # запуск (или run.bat)
+uv run pytest            # тесты
 ```
 
-Дальше нужен модуль расчёта формы, один из вариантов:
+Зависимости описаны в `pyproject.toml`, точные версии всего дерева — в `uv.lock`.
+Добавить пакет: `uv add <пакет>`; обновить версии: `uv lock --upgrade`. Lock-файл коммитим.
+Если `pyproject.toml` поменяли без локального uv, GitHub Actions (`lock.yml`) сам обновит `uv.lock`.
+
+Модуль расчёта формы, один из вариантов:
 
 | Вариант | Как включить |
 |---|---|
-| Встроенный bpy (как в сборке) | `pip install -r requirements-engine.txt` |
-| Установленный Blender 5.x | ничего: программа сама найдёт его в `Program Files`. Можно указать путь в «Настройках» или в `KIBORTO_BLENDER` |
+| Встроенный bpy (как в сборке) | ставится по умолчанию в `uv sync` (группа `engine`, ~350 МБ) |
+| Установленный Blender 5.x | `uv sync --no-group engine`; программа сама найдёт Blender в `Program Files`, путь можно указать в «Настройках» или в `KIBORTO_BLENDER` |
 | Демо без Blender (только для проверки интерфейса) | `run_demo.bat` или `KIBORTO_ENGINE=demo` |
-
-Запуск: `run.bat` или `python main.py`. Тесты: `pytest`.
 
 ### Инструменты разработчика
 
