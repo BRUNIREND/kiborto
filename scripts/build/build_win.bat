@@ -3,13 +3,14 @@ rem ============================================================
 rem  Сборка Kiborto для Windows x64
 rem  Окружение и промежуточные файлы — в %LOCALAPPDATA%\KibortoBuild
 rem  (вне OneDrive), готовый архив — в release\Kiborto-win-x64.zip
-rem  Журнал: build_win_log.txt
+rem  Журнал: logs\build_win_log.txt
 rem ============================================================
 setlocal
 chcp 65001 >nul
-cd /d "%~dp0"
+cd /d "%~dp0..\.."
 if not defined WORK set "WORK=%LOCALAPPDATA%\KibortoBuild"
-set "LOG=%~dp0build_win_log.txt"
+if not exist logs mkdir logs
+set "LOG=%CD%\logs\build_win_log.txt"
 set PYTHONUTF8=1
 if not exist "%WORK%" mkdir "%WORK%"
 > "%LOG%" echo [%date% %time%] Сборка Kiborto для Windows
@@ -51,7 +52,7 @@ echo [%time%] Тесты >> "%LOG%"
 "%PY%" -m pytest -q tests >> "%LOG%" 2>&1 || goto fail
 
 echo [%time%] PyInstaller >> "%LOG%"
-"%PY%" -m PyInstaller --noconfirm --clean --log-level WARN --workpath "%WORK%\build" --distpath "%WORK%\dist" kiborto.spec >> "%LOG%" 2>&1 || goto fail
+"%PY%" -m PyInstaller --noconfirm --clean --log-level WARN --workpath "%WORK%\build" --distpath "%WORK%\dist" scripts\build\kiborto.spec >> "%LOG%" 2>&1 || goto fail
 
 echo [%time%] Архив >> "%LOG%"
 if not exist release mkdir release

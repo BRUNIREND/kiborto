@@ -1,5 +1,6 @@
 # -*- mode: python ; coding: utf-8 -*-
-# Сборка Kiborto (Windows x64 / macOS arm64):  pyinstaller kiborto.spec
+# Сборка Kiborto (Windows x64 / macOS arm64):  pyinstaller scripts/build/kiborto.spec
+# (обычно через build_win.bat / build_mac.sh рядом)
 #
 # В папке сборки два исполняемых файла:
 #   Kiborto(.exe)        — приложение (оконное)
@@ -8,6 +9,10 @@
 import os
 import sys
 from PyInstaller.utils.hooks import collect_all
+
+# Все пути ниже — от корня репозитория
+ROOT = os.path.abspath(os.path.join(SPECPATH, "..", ".."))
+os.chdir(ROOT)
 
 block_cipher = None
 datas = [
@@ -55,7 +60,7 @@ if _bpy_spec is not None and _bpy_spec.origin:
 else:
     print("ВНИМАНИЕ: bpy не установлен — программе понадобится установленный Blender 5.x")
 
-a = Analysis(["main.py"], pathex=["."], binaries=binaries, datas=datas, hiddenimports=hiddenimports,
+a = Analysis(["main.py"], pathex=[ROOT], binaries=binaries, datas=datas, hiddenimports=hiddenimports,
              excludes=["tkinter", "PyQt5", "PyQt6", "IPython", "pytest", "test", "idlelib"], noarchive=False)
 pyz = PYZ(a.pure)
 

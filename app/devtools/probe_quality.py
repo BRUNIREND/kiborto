@@ -3,7 +3,7 @@
 
     python -m app.devtools.probe_quality            # найдёт Blender 5.x и запустит себя внутри него
 
-Пишет таблицу в docs/screens/probe.txt: вариант → время, число треугольников.
+Пишет таблицу в logs/probe.txt: вариант → время, число треугольников.
 """
 from __future__ import annotations
 
@@ -77,7 +77,8 @@ def run_inside_blender(out_path: str) -> None:
 
 
 def main() -> int:
-    out = os.path.join(ROOT, "docs", "screens", "probe.txt")
+    os.makedirs(os.path.join(ROOT, "logs"), exist_ok=True)
+    out = os.path.join(ROOT, "logs", "probe.txt")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     try:
         import bpy  # noqa: F401
@@ -96,6 +97,6 @@ def main() -> int:
 
 if __name__ == "__main__":
     if "--" in sys.argv:          # запущены внутри Blender
-        run_inside_blender(os.path.join(ROOT, "docs", "screens", "probe.txt"))
+        run_inside_blender(os.path.join(ROOT, "logs", "probe.txt"))
     else:
         sys.exit(main())

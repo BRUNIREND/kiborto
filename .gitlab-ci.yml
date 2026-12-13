@@ -23,12 +23,12 @@ build:windows:
   script:
     - choco install python313 -y --no-progress
     - $env:Path = "C:\Python313;C:\Python313\Scripts;" + $env:Path
-    - cmd /c build_win.bat
-    - Get-Content build_win_log.txt -Tail 40
+    - cmd /c scripts\build\build_win.bat
+    - Get-Content logs/build_win_log.txt -Tail 40
     - if (!(Test-Path release\Kiborto-win-x64.zip)) { exit 1 }
   artifacts:
     name: Kiborto-win-x64
-    paths: [release/Kiborto-win-x64.zip, build_win_log.txt]
+    paths: [release/Kiborto-win-x64.zip, logs/build_win_log.txt]
     expire_in: 30 days
     when: always
 
@@ -41,9 +41,9 @@ build:macos:
     - when: manual
   script:
     - brew install python@3.13
-    - PYBASE=$(brew --prefix python@3.13)/bin/python3.13 ./build_mac.sh
+    - PYBASE=$(brew --prefix python@3.13)/bin/python3.13 ./scripts/build/build_mac.sh
   artifacts:
     name: Kiborto-macos-arm64
-    paths: [release/Kiborto-macos-arm64.zip, build_mac_log.txt]
+    paths: [release/Kiborto-macos-arm64.zip, logs/build_mac_log.txt]
     expire_in: 30 days
     when: always

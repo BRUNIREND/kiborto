@@ -2,14 +2,14 @@
 # ============================================================
 #  Сборка Kiborto для macOS на Apple Silicon (M1/M2/M3/M4)
 #  Нужно: Mac на M-процессоре, Python 3.13 (python.org или brew install python@3.13)
-#  Запуск:  ./build_mac.sh
+#  Запуск:  ./scripts/build/build_mac.sh (из любой папки)
 #  Результат: release/Kiborto-macos-arm64.zip (внутри Kiborto.app)
 # ============================================================
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/../.."
 WORK="${WORK:-$HOME/Library/Caches/KibortoBuild}"
-LOG="$PWD/build_mac_log.txt"
-mkdir -p "$WORK" release
+LOG="$PWD/logs/build_mac_log.txt"
+mkdir -p "$WORK" release logs
 exec > >(tee "$LOG") 2>&1
 echo "[$(date)] Сборка Kiborto для macOS"
 
@@ -40,7 +40,7 @@ PY="$WORK/venv/bin/python"
 
 "$PY" -m pytest -q tests
 "$PY" -m PyInstaller --noconfirm --clean --log-level WARN \
-  --workpath "$WORK/build" --distpath "$WORK/dist" kiborto.spec
+  --workpath "$WORK/build" --distpath "$WORK/dist" scripts/build/kiborto.spec
 
 APP="$WORK/dist/Kiborto.app"
 # Подпись «ad-hoc»: без сертификата Apple, но macOS на M-процессорах требует хоть какую-то подпись

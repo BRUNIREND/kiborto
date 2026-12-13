@@ -26,8 +26,8 @@ jobs:
           WORK: ${{ runner.temp }}/KibortoBuild
           QT_QPA_PLATFORM: offscreen
         run: |
-          chmod +x build_mac.sh
-          ./build_mac.sh
+          chmod +x scripts/build/build_mac.sh
+          ./scripts/build/build_mac.sh
 
       - name: Проверка Info.plist (обычное приложение, не фоновое)
         env:
@@ -49,7 +49,7 @@ jobs:
         if: always()
         with:
           name: build-mac-log
-          path: build_mac_log.txt
+          path: logs/build_mac_log.txt
 
   windows-x64:
     runs-on: windows-latest
@@ -67,15 +67,15 @@ jobs:
         env:
           PYBASE: ${{ steps.py.outputs.python-path }}
           WORK: ${{ runner.temp }}\KibortoBuild
-        run: call build_win.bat
+        run: call scripts\build\build_win.bat
 
       - name: Журнал сборки
         if: always()
         shell: pwsh
-        run: Get-Content build_win_log.txt -Tail 40
+        run: Get-Content logs/build_win_log.txt -Tail 40
 
       # Фототур собранного exe здесь не запускаем: у раннеров GitHub нет OpenGL для 3D-просмотра.
-      # Проверка — test_build_win.bat на обычном компьютере.
+      # Проверка — scripts\build\test_build_win.bat на обычном компьютере.
 
       - uses: actions/upload-artifact@v4
         with:
@@ -87,4 +87,4 @@ jobs:
         if: always()
         with:
           name: build-win-log
-          path: build_win_log.txt
+          path: logs/build_win_log.txt
