@@ -15,14 +15,15 @@ ROOT = os.path.abspath(os.path.join(SPECPATH, "..", ".."))
 os.chdir(ROOT)
 
 block_cipher = None
+_r = lambda *p: os.path.join(ROOT, *p)   # PyInstaller считает относительные пути от папки .spec
 datas = [
-    ("app/config/params.json", "app/config"),
-    ("assets", "assets"),
+    (_r("app/config/params.json"), "app/config"),
+    (_r("assets"), "assets"),
     # Файлы для режима «установленный Blender»: его Python не видит архив PyInstaller
-    ("app/__init__.py", "app"),
-    ("app/engine/__init__.py", "app/engine"),
-    ("app/engine/protocol.py", "app/engine"),
-    ("app/engine/worker.py", "app/engine"),
+    (_r("app/__init__.py"), "app"),
+    (_r("app/engine/__init__.py"), "app/engine"),
+    (_r("app/engine/protocol.py"), "app/engine"),
+    (_r("app/engine/worker.py"), "app/engine"),
 ]
 binaries = []
 hiddenimports = ["pyvistaqt", "vtkmodules.all", "vtkmodules.qt.QVTKRenderWindowInteractor",
@@ -60,14 +61,14 @@ if _bpy_spec is not None and _bpy_spec.origin:
 else:
     print("ВНИМАНИЕ: bpy не установлен — программе понадобится установленный Blender 5.x")
 
-a = Analysis(["main.py"], pathex=[ROOT], binaries=binaries, datas=datas, hiddenimports=hiddenimports,
+a = Analysis([_r("main.py")], pathex=[ROOT], binaries=binaries, datas=datas, hiddenimports=hiddenimports,
              excludes=["tkinter", "PyQt5", "PyQt6", "IPython", "pytest", "test", "idlelib"], noarchive=False)
 pyz = PYZ(a.pure)
 
 if sys.platform == "win32":
-    icon = "assets/ui/app.ico"
+    icon = _r("assets/ui/app.ico")
 elif sys.platform == "darwin":
-    icon = "assets/ui/app.icns"
+    icon = _r("assets/ui/app.icns")
 else:
     icon = None
 icon = icon if icon and os.path.exists(icon) else None
