@@ -32,7 +32,7 @@ Kiborto ставится распаковкой архива: Blender, Python и
 
 ## Сборка на Mac
 
-Сборку для macOS делают только на самом Mac с процессором M1–M4: PyInstaller собирает программу под ту систему, на которой запущен. Скрипт `build_mac.sh` делает всё сам и кладёт готовый архив в `release/Kiborto-macos-arm64.zip`. Первая сборка занимает 10–20 минут, почти всё время уходит на скачивание модуля Blender (`bpy`).
+Сборку для macOS делают только на самом Mac с процессором M1–M4: PyInstaller собирает программу под ту систему, на которой запущен. Скрипт `scripts/build/build_mac.sh` делает всё сам и кладёт готовый архив в `release/Kiborto-macos-arm64.zip`. Первая сборка занимает 10–20 минут, почти всё время уходит на скачивание модуля Blender (`bpy`).
 
 ### Что поставить один раз
 
@@ -52,13 +52,13 @@ Kiborto ставится распаковкой архива: Blender, Python и
 2. Запустите сборку:
 
    ```bash
-   chmod +x build_mac.sh
-   ./build_mac.sh
+   chmod +x scripts/build/build_mac.sh
+   ./scripts/build/build_mac.sh
    ```
 3. Скрипт создаст окружение в `~/Library/Caches/KibortoBuild` (вне папки проекта), поставит через uv зависимости и `bpy` строго по `uv.lock`, прогонит тесты и соберёт `Kiborto.app` с подписью ad-hoc.
-4. Результат — `release/Kiborto-macos-arm64.zip`, полный журнал — `build_mac_log.txt`. Проверьте: распакуйте архив и откройте `Kiborto.app` правым щелчком → «Открыть».
+4. Результат — `release/Kiborto-macos-arm64.zip`, полный журнал — `logs/build_mac_log.txt`. Проверьте: распакуйте архив и откройте `Kiborto.app` правым щелчком → «Открыть».
 
-Повторная сборка после `git pull` — снова `./build_mac.sh`, окружение переиспользуется и всё идёт в разы быстрее.
+Повторная сборка после `git pull` — снова `./scripts/build/build_mac.sh`, окружение переиспользуется и всё идёт в разы быстрее.
 
 ### Запуск без сборки (для разработки)
 
@@ -78,10 +78,10 @@ uv run python main.py
 
 | Сообщение | Что сделать |
 | --- | --- |
-| «Нужен Python 3.13» | Поставить Python 3.13 (см. выше) или указать путь: `PYBASE=/путь/к/python3.13 ./build_mac.sh` |
+| «Нужен Python 3.13» | Поставить Python 3.13 (см. выше) или указать путь: `PYBASE=/путь/к/python3.13 ./scripts/build/build_mac.sh` |
 | «bpy не установился» | Проверить, что Python именно 3.13 и arm64: `python3.13 -c "import platform; print(platform.machine())"` должен вывести `arm64` |
-| «Permission denied» при запуске скрипта | `chmod +x build_mac.sh` |
-| Сборка упала на тестах | Смотреть конец `build_mac_log.txt`, прислать журнал разработчику |
+| «Permission denied» при запуске скрипта | `chmod +x scripts/build/build_mac.sh` |
+| Сборка упала на тестах | Смотреть конец `logs/build_mac_log.txt`, прислать журнал разработчику |
 
 macOS-сборку ещё ни разу не запускали на реальном Mac: Windows-сборка проверена, скрипт для Mac написан по той же схеме. Первую сборку лучше делать вместе с разработчиком.
 

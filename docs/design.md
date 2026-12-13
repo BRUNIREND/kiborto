@@ -2,7 +2,7 @@
 
 Основа — макеты дизайнера (`docs/mockups`). Экраны, которых в макетах нет
 (обучение, настройки, выгрузка, загрузка, уведомления), сделаны в том же стиле.
-Скриншоты текущей версии — `docs/screens` (их снимает `screenshot_tour.bat`).
+Скриншоты текущей версии — `docs/screens` (их снимает `scripts/dev/screenshot_tour.bat`).
 
 Figma: «Kiborto — интерфейс» — https://www.figma.com/design/72UwFOcvR1zwzC8cJXijIJ
 - страница «Основы» — переменные цвета и скругления, текстовые стили Manrope, образец;

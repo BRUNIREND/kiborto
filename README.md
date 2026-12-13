@@ -27,14 +27,33 @@ uv run pytest            # тесты
 |---|---|
 | Встроенный bpy (как в сборке) | ставится по умолчанию в `uv sync` (группа `engine`, ~350 МБ) |
 | Установленный Blender 5.x | `uv sync --no-group engine`; программа сама найдёт Blender в `Program Files`, путь можно указать в «Настройках» или в `KIBORTO_BLENDER` |
-| Демо без Blender (только для проверки интерфейса) | `run_demo.bat` или `KIBORTO_ENGINE=demo` |
+| Демо без Blender (только для проверки интерфейса) | `scripts\dev\run_demo.bat` или `KIBORTO_ENGINE=demo` |
 
 ### Инструменты разработчика
 
+Лежат в `scripts/dev/`, журналы пишут в `logs/` (папка в `.gitignore`).
+
 | Файл | Что делает |
 |---|---|
+| `run_demo.bat` | Запуск с демо-движком вместо Blender — проверить интерфейс |
 | `screenshot_tour.bat` | Приложение само проходит по всем экранам, включая выгрузку, и сохраняет скриншоты в `docs/screens` (на временной базе) |
-| `probe_quality.bat` | Прогоняет модель в Blender на нескольких наборах замеров и пишет время, число треугольников и габарит в мм в `docs/screens/probe.txt` |
+| `probe_quality.bat` | Прогоняет модель в Blender на нескольких наборах замеров и пишет время, число треугольников и габарит в мм в `logs/probe.txt` |
+
+## Структура репозитория
+
+```
+main.py, run.bat           запуск программы
+pyproject.toml, uv.lock    зависимости (uv)
+app/                       код программы
+assets/                    модель оболочки, шрифты, иконки
+tests/                     тесты
+docs/                      гайд, дизайн, макеты, скриншоты
+scripts/dev/               инструменты разработки: демо-запуск, фототур, пробник модели
+scripts/build/             сборка: build_win.bat, build_mac.sh, test_build_win.bat, kiborto.spec
+.github/workflows/         сборки и обновление uv.lock на GitHub Actions
+```
+
+В `.gitignore` уходит всё, что появляется при работе: `.venv`, `logs/`, `release/`, кэши, базы.
 
 ## Архитектура
 
@@ -104,17 +123,20 @@ tests/                     тесты ядра и протокола (без Qt 
 
 | Платформа | Команда | Результат |
 |---|---|---|
-| Windows x64 | `build_win.bat` (двойной клик) | `release/Kiborto-win-x64.zip`, журнал `build_win_log.txt` |
-| macOS Apple Silicon | `./build_mac.sh` на Mac с M-процессором | `release/Kiborto-macos-arm64.zip`, журнал `build_mac_log.txt` |
+| Windows x64 | `scripts\build\build_win.bat` (двойной клик) | `release/Kiborto-win-x64.zip`, журнал `logs/build_win_log.txt` |
+| macOS Apple Silicon | `./scripts/build/build_mac.sh` на Mac с M-процессором | `release/Kiborto-macos-arm64.zip`, журнал `logs/build_mac_log.txt` |
+| Обе через GitHub Actions | сами при пуше в `main` / `feature/blender-engine-ui` или кнопкой Run workflow (`.github/workflows/build.yml`) | артефакты запуска во вкладке Actions |
 | Обе через GitLab CI | задания `build:windows` / `build:macos` в `.gitlab-ci.yml` (запуск вручную или по тегу) | артефакты задания |
 
-Проверка Windows-сборки: `test_build_win.bat` прогоняет фототур собранного exe (`docs/screens_build`).
+Проверка Windows-сборки: `scripts\build\test_build_win.bat` прогоняет фототур собранного exe (`docs/screens_build`).
 
 В сборке два исполняемых файла: `Kiborto` (окно программы) и `KibortoEngine`
 (модуль расчёта, запускается скрыто). Blender (`bpy`) лежит внутри, ставить его не нужно.
 
 **macOS:** сборка подписана ad-hoc, без сертификата Apple. При первом запуске на другом Mac
-нужно сделать правый клик по Kiborto.app → «Открыть». Для нормальной раздачи нужен
+нужно открыть Kiborto.app, закрыть предупреждение и нажать «Всё равно открыть» в «Системные
+настройки → Конфиденциальность и безопасность» (на macOS 14 и старше хватает правого клика → «Открыть»).
+Для нормальной раздачи нужен
 Apple Developer ID ($99/год) и нотаризация.
 
 **GitLab CI для macOS:** раннеры GitLab.com на M1 есть только в тарифах Premium/Ultimate.

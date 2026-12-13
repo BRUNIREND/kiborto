@@ -1,75 +1,52 @@
-# Byte-compiled / optimized / DLL files
+# ---------------------------------------------------------------
+#  В репозитории только то, что нужно для запуска, разработки и сборки.
+#  Всё, что получается при работе (окружения, журналы, сборки), — сюда.
+# ---------------------------------------------------------------
+
+# Python
 __pycache__/
 *.py[cod]
 *$py.class
-*.so
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
-# C extensions
-*.obj
-*.o
-*.a
-*.lib
-*.dylib
-
-# PyInstaller / Build outputs
-build/
-dist/
-*.spec.bak
-*.manifest
-
-# Installer / distribution outputs
-*.egg-info/
-.installed.cfg
-*.egg
-MANIFEST
-
-# Virtual environments
-venv/
+# Окружения (uv sync создаёт .venv)
 .venv/
+venv/
 env/
-ENV/
-env.bak/
-venv.bak/
 
-# IDE & editors
+# Журналы инструментов разработки и сборки (scripts/dev, scripts/build)
+logs/
+*.log
+
+# Результаты сборки
+release/
+/build/
+/dist/
+*.spec.bak
+docs/screens_build/
+
+# Результаты фототура и пробника, кроме самих скриншотов
+docs/screens/*.stl
+docs/screens/*.txt
+
+# Данные программы при запуске из исходников
+*.db
+
+# Временные и локальные файлы
+_figma_upload.bat
+_incoming*
+*.bundle
+_p.tgz
+.matplotlib*
+
+# Редакторы и ОС
 .vscode/
 .idea/
 *.swp
-*.swo
 *~
-*.sublime-project
-*.sublime-workspace
-
-# Operating system files
 Thumbs.db
-ehthumbs.db
 Desktop.ini
-$RECYCLE.BIN/
 .DS_Store
 ._*
-
-# Temporary files & logs
-*.log
-.matplotlib*
-
-# Проект Kiborto
-.pytest_cache/
-*.db
-
-# Инструменты разработчика
-docs_screens_run.txt
-docs/screens/*.stl
-docs/screens/*.log
-docs/screens/hang_traceback.txt
-docs/screens/probe_run.txt
-
-# Сборки
-release/
-build_win_log.txt
-build_mac_log.txt
-test_build_log.txt
-docs/screens_build/
-
-# Локальное
-.mypy_cache/
-_figma_upload.bat

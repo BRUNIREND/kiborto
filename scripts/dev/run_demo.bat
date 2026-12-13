@@ -2,4 +2,4 @@
 rem Запуск с демо-движком (без Blender) - только для проверки интерфейса
 setlocal
 set KIBORTO_ENGINE=demo
-call "%~dp0run.bat"
+call "%~dp0..\..\run.bat"
