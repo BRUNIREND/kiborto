@@ -24,7 +24,10 @@ def cat():
 
 
 def test_catalog_loads(cat):
-    assert cat.ids() == ["girth_1", "girth_2", "girth_3", "girth_4", "leg_height", "shell_height"]
+    assert [p.id for p in cat.basic()] == ["girth_1", "girth_2", "girth_3", "girth_4", "leg_height",
+                                           "shaft_length", "shaft_diameter"]
+    assert [p.id for p in cat.advanced()] == ["offset_bottom", "offset_top", "cutout_depth", "cutout_angle",
+                                              "mount_height"]
     assert cat.defaults()["girth_3"] == 464
 
 
@@ -43,8 +46,36 @@ def test_engine_inputs(cat):
     inputs = cat.engine_inputs(cat.defaults())
     assert inputs["Socket_3"] == pytest.approx(0.243)       # мм → метры, как в .blend моделлера
     assert inputs["Socket_2"] == pytest.approx(0.45)
-    assert inputs["Socket_22"] == pytest.approx(429)        # «Длина оставшейся голени, мм» — как есть
+    assert inputs["Socket_23"] == pytest.approx(250)        # «Длина штанги, мм» — как есть
+    assert inputs["mount:Socket_1"] == pytest.approx(36.8)  # Ø штанги 33 + вкладыши → внутренний Ø кольца
+    assert inputs["mount:Socket_6"] == pytest.approx(65)
+    assert inputs["node:Математика.118/1"] == 75 and inputs["node:Математика.119/1"] == 107
+    assert inputs["Socket_20"] == pytest.approx(0.08) and inputs["Socket_21"] == pytest.approx(149)
     assert inputs["Socket_19"] == 100 and inputs["Socket_9"] == pytest.approx(0.84)
+
+
+def test_fit_check_and_text():
+    from app.engine.fake_worker import build_demo, build_mount
+    from app.engine.worker import fit_check
+    from app.core.fit import describe
+    cat = ParamCatalog.load()
+    cfg = {"shaft_axis_mm": [-8.8, 0.0], "gap_mm": 1.0}
+    ok_in = cat.engine_inputs(cat.defaults())
+    v, f = build_demo(ok_in)
+    mv, _ = build_mount(ok_in)
+    assert fit_check(np, v.astype(float), mv.astype(float), cfg, 0.45, f)["ok"]
+    assert describe({"ok": True}) == ""
+    tight = cat.engine_inputs(dict(cat.defaults(), girth_1=150, girth_2=200))
+    v, f = build_demo(tight)
+    mv, _ = build_mount(tight)
+    r = fit_check(np, v.astype(float), mv.astype(float), cfg, 0.45, f)
+    assert not r["ok"] and r["lack_mm"] > 0 and r["min_girth_mm"] > r["girth_mm"]
+    text = describe(r)
+    assert "не помещается" in text and "между уровнями 0 и 0,42" in text
+    high = cat.engine_inputs(dict(cat.defaults(), leg_height=800, mount_height=700))
+    v, f = build_demo(high)
+    mv, _ = build_mount(high)
+    assert "выходит за край" in describe(fit_check(np, v.astype(float), mv.astype(float), cfg, 0.8, f))
 
 
 def test_session_flow(cat):
@@ -57,13 +88,13 @@ def test_session_flow(cat):
     assert s.set_text("girth_2", "") is False
     assert s.states["girth_2"].error == "Введите значение"
     assert s.values == before
-    # правило: оболочка выше ноги
+    # правило: крепление выше голени
     s.set_text("girth_2", "330")
-    assert s.set_text("shell_height", "600") is False   # нога 350
-    assert "не может быть больше" in s.states["shell_height"].error
+    assert s.set_text("mount_height", "600") is False   # голень 450
+    assert "выше" in s.states["mount_height"].error
     assert s.set_text("leg_height", "700") is True
-    assert s.states["shell_height"].error is None
-    assert s.values["shell_height"] == 600
+    assert s.states["mount_height"].error is None
+    assert s.values["mount_height"] == 600
 
 
 def test_repository_roundtrip(tmp_path, cat):
@@ -158,7 +189,8 @@ def test_worker_with_fake_bpy(cat, tmp_path):
     kind, payload = P.read_frame(proc.stdout)
     assert kind == P.MESH, payload[:300]
     head, v, t = P.unpack_mesh(payload)
-    assert head["seq"] == 7 and t.shape == (1, 3)
+    assert head["seq"] == 7 and t.shape == (3, 3)                # оболочка + 2 детали крепления
+    assert head["parts"]["shell_tris"] == 1 and "fit" in head
     assert v[1, 0] == pytest.approx(inputs["Socket_4"])          # вход дошёл до модели
     assert any("Socket_999" in w for w in head["warnings"])
     # финальное качество: в новой модели переопределений нет

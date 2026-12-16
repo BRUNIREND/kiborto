@@ -16,7 +16,7 @@ import numpy as np
 
 from app.engine import protocol as P
 
-# Раскладка входов как в Косметическая_оболочка_3.blend («Форма • 4 сечения»), метры
+# Раскладка входов как в «Косметическая оболочка №3 (2).blend» («Форма • 4 сечения»), метры
 GIRTHS = ("Socket_3", "Socket_4", "Socket_5", "Socket_6")
 RATIOS = ("Socket_9", "Socket_10", "Socket_11", "Socket_12")
 LEVELS = (0.0, 0.42, 0.78, 1.0)
@@ -26,8 +26,10 @@ def build_demo(inputs: dict, segments: int = 96, rows: int = 60):
     girth = np.array([max(float(inputs.get(k, 0.3)), 0.01) for k in GIRTHS])
     ratio = np.array([float(inputs.get(k, 1.0)) or 1.0 for k in RATIOS])
     height = max(float(inputs.get("Socket_2", 0.45)), 0.01)
-    residual = float(inputs.get("Socket_22", height * 1000.0)) / 1000.0      # мм → м
-    pct = min(max(residual / height, 0.01), 1.0)
+    # высота оболочки = прямой участок штанги + нижний и верхний отступы (мм), но не выше голени
+    shell_mm = (float(inputs.get("Socket_23", 250.0)) + float(inputs.get("node:Математика.118/1", 75.0))
+                + float(inputs.get("node:Математика.119/1", 107.0)))
+    pct = min(max(shell_mm / 1000.0 / height, 0.01), 1.0)
     thickness = 0.002
 
     z_levels = height * np.array(LEVELS)
@@ -75,6 +77,30 @@ def build_demo(inputs: dict, segments: int = 96, rows: int = 60):
     return verts.astype(np.float32), np.array(faces, dtype=np.int32)
 
 
+AXIS = (-0.0088, 0.0)      # ось штанги в плане, как в .blend
+
+
+def build_mount(inputs: dict, segments: int = 48):
+    """Упрощённое кольцо крепления: внутренний Ø из входа, стенка 4,7 мм, высота 20 мм."""
+    inner = float(inputs.get("mount:Socket_1", 36.8)) / 2000.0
+    outer = inner + 0.0047
+    zc = float(inputs.get("mount:Socket_6", 65.0)) / 1000.0
+    t = np.linspace(0, 2 * np.pi, segments, endpoint=False)
+    rings = []
+    for r in (outer, inner):
+        for z in (zc - 0.01, zc + 0.01):
+            rings.append(np.stack([AXIS[0] + r * np.cos(t), AXIS[1] + r * np.sin(t), np.full_like(t, z)], 1))
+    v = np.vstack(rings)
+    f = []
+    n = segments
+    def q(a, b):                     # полоса между кольцами a и b
+        for j in range(n):
+            k = (j + 1) % n
+            f.extend([(a * n + j, a * n + k, b * n + k), (a * n + j, b * n + k, b * n + j)])
+    q(0, 1); q(3, 2); q(1, 3); q(2, 0)
+    return v.astype(np.float32), np.array(f, dtype=np.int32)
+
+
 def main(argv=None) -> int:
     proto_out = os.fdopen(os.dup(1), "wb", buffering=0)
     os.dup2(2, 1)
@@ -96,9 +122,18 @@ def main(argv=None) -> int:
         t0 = time.perf_counter()
         time.sleep(delay)
         try:
-            v, f = build_demo(req.get("inputs", {}))
+            inputs = req.get("inputs", {})
+            v, f = build_demo(inputs)
+            mv, mf = build_mount(inputs)
             meta = {"elapsed_ms": round((time.perf_counter() - t0) * 1000, 1),
-                    "quality": req.get("quality", "preview"), "warnings": []}
+                    "quality": req.get("quality", "preview"), "warnings": [],
+                    "parts": {"shell_tris": int(len(f))}}
+            from app.engine.worker import fit_check
+            meta["fit"] = fit_check(np, v.astype(np.float64), mv.astype(np.float64),
+                                    {"shaft_axis_mm": [AXIS[0] * 1000, AXIS[1] * 1000], "gap_mm": 1.0},
+                                    float(inputs.get("Socket_2", 0.45)), f)
+            f = np.vstack([f, mf + len(v)])
+            v = np.vstack([v, mv])
             P.write_frame(proto_out, P.MESH, P.pack_mesh(int(req.get("seq", 0)), v, f, meta))
         except Exception as exc:  # pragma: no cover
             P.write_json(proto_out, P.FAIL, {"seq": req.get("seq", 0), "message": str(exc), "details": ""})

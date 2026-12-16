@@ -44,7 +44,9 @@ class Tour(QObject):
         self.steps = [self.seed, self.start, self.new_dialog, self.open_dialog, self.guide,
                       self.settings_dialog, self.editor_loading, self.editor,
                       self.wait_model, self.editor_shot, self.live_edit,
-                      self.wait_model, self.editor_live, self.hint, self.errors, self.export_confirm,
+                      self.wait_model, self.editor_live, self.hint, self.errors,
+                      self.advanced, self.fit_fail, self.wait_model, self.fit_shot, self.fit_restore,
+                      self.wait_model, self.export_confirm,
                       self.unsaved, self.toast, self.export_run, self.wait_export, self.finish]
 
     def run(self):
@@ -207,14 +209,41 @@ class Tour(QObject):
 
     def errors(self):
         ed = self.w.editor
-        for pid, text in (("girth_2", ""), ("shell_height", "480")):
+        for pid, text in (("girth_2", ""), ("mount_height", "600")):
             ed.panel.rows[pid].field.set_text(text)
             ed._on_edit(pid, text)
         self.shot("06_field_errors")
-        for pid, text in (("girth_2", "350"), ("shell_height", "429")):
+        for pid, text in (("girth_2", "350"), ("mount_height", "65")):
             ed.panel.rows[pid].field.set_text(text)
             ed._on_edit(pid, text)
         self.later()
+
+    def advanced(self):
+        self.w.editor.panel.adv_toggle.setChecked(True)
+        QTimer.singleShot(400, lambda: (self.shot("14_advanced"), self.later(200)))
+
+    def fit_fail(self):
+        """Худая щиколотка — крепление не помещается, панель показывает проблему."""
+        ed = self.w.editor
+        for pid, text in (("girth_1", "150"), ("girth_2", "210")):
+            ed.panel.rows[pid].field.set_text(text)
+            ed._on_edit(pid, text)
+        self._wait_left = 60
+        self.later(400)
+
+    def fit_shot(self):
+        log.info("Проверка крепления: %s", self.w.editor._last_fit)
+        self.shot("15_fit_warning")
+        self.later()
+
+    def fit_restore(self):
+        ed = self.w.editor
+        for pid, text in (("girth_1", "250"), ("girth_2", "350")):
+            ed.panel.rows[pid].field.set_text(text)
+            ed._on_edit(pid, text)
+        ed.panel.adv_toggle.setChecked(False)
+        self._wait_left = 60
+        self.later(400)
 
     def export_confirm(self):
         from app.ui.widgets import MessageDialog

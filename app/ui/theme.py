@@ -46,6 +46,7 @@ class C:
     SUCCESS = "#2F8A5B"
     WARNING = "#B7791F"
     MODEL = "#4656A8"
+    MOUNT = "#E0A23B"          # детали крепления во вьюпорте
     VIEW_TOP = "#FBFCFF"
     VIEW_BOTTOM = "#ECEFF9"
     GRID = "#D8DDF0"
@@ -146,6 +147,9 @@ QToolButton#ViewButton:hover {{ background: white; border-color: {FOCUS}; }}
 #ParamLabel {{ color: {TEXT_LABEL}; font-size: 15px; font-weight: 500; }}
 #ParamSub {{ color: {MUTED}; font-size: 12px; }}
 #ParamError {{ color: {ERROR}; font-size: 12px; }}
+#FitWarning {{ background: #FFF3DC; color: #7A4F0E; border: 1px solid #F1D49A; border-radius: 10px; padding: 8px 10px; font-size: 12px; }}
+#FitOk {{ color: {MUTED}; font-size: 12px; }}
+#SubSection {{ color: {MUTED}; font-size: 12px; font-weight: 700; }}
 
 #NumberField {{ background: {FIELD_BG}; border: 1px solid {FIELD_BORDER}; border-radius: 8px; }}
 #NumberField[focus="true"] {{ border: 1px solid {FOCUS}; background: white; }}

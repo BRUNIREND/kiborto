@@ -91,6 +91,7 @@ def main(argv=None) -> int:
             verts, tris, warnings = engine.build(req.get("inputs", {}), req.get("quality", "preview"))
             meta = {"elapsed_ms": round((time.perf_counter() - t0) * 1000, 1),
                     "quality": req.get("quality", "preview"), "warnings": warnings}
+            meta.update(getattr(engine, "last_meta", {}) or {})
             P.write_frame(proto_out, P.MESH, P.pack_mesh(seq, verts, tris, meta))
         except Exception as exc:
             fail(seq, f"Ошибка расчёта модели: {exc}", traceback.format_exc())
@@ -147,10 +148,26 @@ class BlenderShell:
             raise FileNotFoundError(blend_path)
         bpy.ops.wm.open_mainfile(filepath=blend_path, load_ui=False)
         self.obj = bpy.data.objects[cfg["object"]]
+        # Дополнительные объекты с входами (крепление) и детали, которые считаем и показываем
+        self.extra = {}
+        for alias, spec in (cfg.get("objects") or {}).items():
+            o = bpy.data.objects[spec["object"]]
+            self.extra[alias] = o.modifiers[spec["modifier"]]
+        self.parts = [bpy.data.objects[n] for n in cfg.get("visible_objects", []) if n in bpy.data.objects]
         if cfg.get("hide_other_objects"):
+            keep = {self.obj.name} | {o.name for o in self.parts}
+            keep |= {m.id_data.name for m in self.extra.values()}
+            for o in list(self.parts):              # родители деталей нужны для их положения
+                q = o.parent
+                while q is not None:
+                    keep.add(q.name)
+                    q = q.parent
+            keep |= _referenced_objects([self.obj, *self.parts, *(m.id_data for m in self.extra.values())])
             for other in bpy.data.objects:
-                if other is not self.obj:
+                if other.name not in keep:
                     other.hide_viewport = True     # не считаем в depsgraph
+            for o in self.parts:
+                o.hide_viewport = False
         self.mod = self.obj.modifiers[cfg["modifier"]]
         if self.mod.type != "NODES":
             raise TypeError(f"Модификатор {cfg['modifier']} не Geometry Nodes")
@@ -215,8 +232,8 @@ class BlenderShell:
         np = self.np
         warnings = []
         for key, value in inputs.items():
-            if not set_modifier_input(self.mod, key, value):
-                warnings.append(f"Вход {key} не найден в модификаторе")
+            if not self._set_input(key, value):
+                warnings.append(f"Вход {key} не найден в модели")
         warnings += self._apply_quality(quality)
 
         try:
@@ -241,7 +258,198 @@ class BlenderShell:
             raise ValueError("модель получилась пустой при этих значениях")
         mw = np.array(self.obj.matrix_world, dtype=np.float64)
         co = co.reshape(-1, 3).astype(np.float64) @ mw[:3, :3].T + mw[:3, 3]
-        return co.astype(np.float32), tri.reshape(-1, 3), warnings
+        tri = tri.reshape(-1, 3)
+        self.last_meta = {"parts": {"shell_tris": int(nt)}}
+
+        # Детали крепления: добавляем после оболочки (вьюпорт красит их отдельно, выгрузка их отбрасывает)
+        mount_co = []
+        all_co, all_tri, offset = [co], [tri], len(co)
+        for o in self.parts:
+            ev = o.evaluated_get(depsgraph)
+            try:
+                m = ev.to_mesh()
+            except RuntimeError:
+                continue
+            try:
+                m.calc_loop_triangles()
+                n, k = len(m.vertices), len(m.loop_triangles)
+                if n == 0 or k == 0:
+                    continue
+                c = np.empty(n * 3, dtype=np.float32)
+                m.vertices.foreach_get("co", c)
+                t = np.empty(k * 3, dtype=np.int32)
+                m.loop_triangles.foreach_get("vertices", t)
+            finally:
+                ev.to_mesh_clear()
+            w = np.array(ev.matrix_world, dtype=np.float64)
+            c = c.reshape(-1, 3).astype(np.float64) @ w[:3, :3].T + w[:3, 3]
+            mount_co.append(c)
+            all_co.append(c)
+            all_tri.append(t.reshape(-1, 3) + offset)
+            offset += len(c)
+        if mount_co and self.cfg.get("fit_check"):
+            try:
+                height = float(inputs.get("Socket_2", 0.45))
+                self.last_meta["fit"] = fit_check(np, co, np.vstack(mount_co), self.cfg["fit_check"], height, tri)
+            except Exception as exc:          # проверка не должна ломать показ модели
+                warnings.append(f"Проверка крепления не выполнена: {exc}")
+        verts = np.vstack(all_co).astype(np.float32)
+        return verts, np.vstack(all_tri).astype(np.int32), warnings
+
+    def _set_input(self, key: str, value) -> bool:
+        """«Socket_N» → модификатор оболочки; «alias:Socket_N» → модификатор объекта из objects;
+        «node:<узел>/<номер входа>» → значение входа узла в группе оболочки."""
+        if key.startswith("node:"):
+            node_name, _, idx = key[5:].rpartition("/")
+            node = self.mod.node_group.nodes.get(node_name)
+            if node is None or not idx.isdigit() or int(idx) >= len(node.inputs):
+                return False
+            sock = node.inputs[int(idx)]
+            if not hasattr(sock, "default_value"):
+                return False
+            if sock.default_value != value:
+                sock.default_value = float(value)
+            return True
+        alias, sep, sock = key.partition(":")
+        if sep:
+            mod = self.extra.get(alias)
+            if mod is None:
+                return False
+            ok = set_modifier_input(mod, sock, value)
+            if ok:
+                mod.id_data.update_tag()
+            return ok
+        return set_modifier_input(self.mod, key, value)
+
+
+LEVELS = (0.0, 0.42, 0.78, 1.0)
+
+
+def _referenced_objects(objects) -> set:
+    """Имена объектов, без которых модель посчитается неправильно: резаки и опоры из узлов
+    «Информация об объекте» (в том числе во вложенных группах) и источники драйверов."""
+    names, seen = set(), set()
+
+    def walk(tree):
+        if tree is None or tree.name in seen:
+            return
+        seen.add(tree.name)
+        for node in tree.nodes:
+            if node.bl_idname == "GeometryNodeObjectInfo":
+                sock = node.inputs.get("Object")
+                obj = getattr(sock, "default_value", None)
+                if obj is not None:
+                    names.add(obj.name)
+            elif node.bl_idname == "GeometryNodeGroup":
+                walk(node.node_tree)
+
+    for o in objects:
+        for m in getattr(o, "modifiers", []):
+            if getattr(m, "type", "") == "NODES":
+                walk(getattr(m, "node_group", None))
+        ad = getattr(o, "animation_data", None)
+        for d in (getattr(ad, "drivers", None) or []):
+            for v in d.driver.variables:
+                for t in v.targets:
+                    if t.id is not None and getattr(t.id, "name", None):
+                        names.add(t.id.name)
+    return names
+
+
+def section_points(np, verts, tris, z):
+    """Точки пересечения сетки плоскостью Z = z (концы отрезков сечения)."""
+    tz = verts[:, 2][tris]                                   # (T, 3)
+    hit = (tz.min(axis=1) <= z) & (tz.max(axis=1) >= z)
+    if not hit.any():
+        return np.empty((0, 3))
+    t = tris[hit]
+    pts = []
+    for a, b in ((0, 1), (1, 2), (2, 0)):
+        pa, pb = verts[t[:, a]], verts[t[:, b]]
+        za, zb = pa[:, 2], pb[:, 2]
+        cross = (za - z) * (zb - z) <= 0
+        dz = zb - za
+        ok = cross & (np.abs(dz) > 1e-12)
+        k = ((z - za[ok]) / dz[ok])[:, None]
+        pts.append(pa[ok] + (pb[ok] - pa[ok]) * k)
+    return np.vstack(pts) if pts else np.empty((0, 3))
+
+
+def fit_check(np, shell, mount, cfg: dict, height_m: float, shell_tris=None) -> dict:
+    """Помещается ли крепление внутрь оболочки.
+
+    Режем оболочку и крепление горизонтальными сечениями по высоте крепления. В каждом
+    сечении для каждого направления от оси штанги сравниваем вылет крепления (+ монтажный
+    зазор) с расстоянием до внутренней стенки оболочки. Стенка учтена автоматически —
+    берём ближайшую к оси поверхность, то есть внутреннюю. Направления без стенки
+    (задний вырез) не проверяются.
+    """
+    ax = np.array(cfg.get("shaft_axis_mm", [0.0, 0.0]), dtype=np.float64) / 1000.0
+    gap = float(cfg.get("gap_mm", 1.0)) / 1000.0
+    step = float(cfg.get("step_mm", 2.0)) / 1000.0
+    bins = int(cfg.get("bins", 72))
+    z0, z1 = float(mount[:, 2].min()), float(mount[:, 2].max())
+    top = float(shell[:, 2].max())
+    out = {"ok": True, "gap_mm": round(gap * 1000, 2), "mount_z_mm": [round(z0 * 1000, 1), round(z1 * 1000, 1)]}
+    if z1 > top + 1e-4 or z0 < float(shell[:, 2].min()) - 1e-4:
+        out.update(ok=False, outside=True, shell_top_mm=round(top * 1000, 1))
+        return out
+
+    def polar(p):
+        d = p[:, :2] - ax
+        r = np.hypot(d[:, 0], d[:, 1])
+        b = ((np.arctan2(d[:, 1], d[:, 0]) + np.pi) / (2 * np.pi) * bins).astype(np.int64) % bins
+        return r, b
+
+    if shell_tris is not None:          # только треугольники в полосе крепления — в разы быстрее
+        tz = shell[:, 2][shell_tris]
+        shell_tris = shell_tris[(tz.max(axis=1) >= z0 - step) & (tz.min(axis=1) <= z1 + step)]
+    worst = None
+    bad_z = []
+    for z in np.arange(z0, z1 + step * 0.5, step):
+        if shell_tris is not None:
+            s = section_points(np, shell, shell_tris, z)
+        else:
+            s = shell[np.abs(shell[:, 2] - z) < step * 0.5]
+        m = mount[np.abs(mount[:, 2] - z) <= step * 0.5]
+        if len(s) == 0 or len(m) == 0:
+            continue
+        rs, bs = polar(s)
+        rin = np.full(bins, np.inf)
+        np.minimum.at(rin, bs, rs)
+        rm, bm = polar(m)
+        rout_m = np.full(bins, -np.inf)
+        np.maximum.at(rout_m, bm, rm)
+        mask = np.isfinite(rin) & np.isfinite(rout_m)
+        if not mask.any():
+            continue
+        lack = (rout_m + gap - rin)[mask]
+        k = float(lack.max())
+        if k > 0:
+            bad_z.append(float(z))
+            if worst is None or k > worst[0]:
+                # текущий обхват в этом сечении: периметр внешнего контура вокруг центра сечения
+                c = s[:, :2].mean(axis=0)
+                d = s[:, :2] - c
+                ang = np.arctan2(d[:, 1], d[:, 0])
+                rr = np.hypot(d[:, 0], d[:, 1])
+                nb = 180
+                ib = ((ang + np.pi) / (2 * np.pi) * nb).astype(np.int64) % nb
+                rmax = np.full(nb, np.nan)
+                np.fmax.at(rmax, ib, rr)
+                th = (np.arange(nb) + 0.5) / nb * 2 * np.pi - np.pi
+                ok = np.isfinite(rmax)
+                px, py = rmax[ok] * np.cos(th[ok]), rmax[ok] * np.sin(th[ok])
+                girth = float(np.hypot(np.diff(np.r_[px, px[:1]]), np.diff(np.r_[py, py[:1]])).sum())
+                worst = (k, float(z), girth)
+    if worst is not None:
+        k, z, girth = worst
+        frac = z / height_m if height_m > 0 else 0.0
+        need = girth + 2 * np.pi * k
+        out.update(ok=False, lack_mm=round(k * 1000, 1), z_mm=round(z * 1000, 1),
+                   z_from_mm=round(min(bad_z) * 1000, 1), z_to_mm=round(max(bad_z) * 1000, 1),
+                   frac=round(frac, 3), girth_mm=round(girth * 1000), min_girth_mm=int(np.ceil(need * 1000 / 5.0) * 5))
+    return out
 
 
 if __name__ == "__main__":
