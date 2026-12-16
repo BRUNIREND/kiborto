@@ -32,10 +32,11 @@ def run_inside_blender(out_path: str) -> None:
     lines = [f"Blender {bpy.app.version_string}",
              "Детали крепления: " + ", ".join(o.name for o in shell.parts)]
 
-    def measure(label, values):
+    def measure(label, values, quality="final"):
+        label = f"[{quality}] {label}"
         t0 = time.perf_counter()
         try:
-            verts, tris, warnings = shell.build(cat.engine_inputs(values), "final")
+            verts, tris, warnings = shell.build(cat.engine_inputs(values), quality)
         except Exception as exc:
             lines.append(f"ОШИБКА  {label}: {exc}")
             return
@@ -53,6 +54,9 @@ def run_inside_blender(out_path: str) -> None:
     base = cat.defaults()
     measure("значения по умолчанию", base)
     measure("повтор", base)
+    measure("превью: обхват 3 = 500 (крепление из кэша)", dict(base, girth_3=500), "preview")
+    measure("превью: обхват 1 = 260", dict(base, girth_1=260), "preview")
+    measure("превью: Ø штанги 35 (крепление пересчитывается)", dict(base, shaft_diameter=35), "preview")
     measure("худая нога: обхваты 200/280/360/320", dict(base, girth_1=200, girth_2=280, girth_3=360, girth_4=320))
     measure("очень худая щиколотка: 160/230", dict(base, girth_1=160, girth_2=230))
     measure("крепление выше: 150 мм", dict(base, mount_height=150))

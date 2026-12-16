@@ -179,6 +179,7 @@ class BlenderShell:
             pass
         self._base_visibility = {m.name: m.show_viewport for m in self.obj.modifiers}
         self._node_originals = {}       # "Узел/Вход" → исходное значение из .blend
+        self._parts_cache = None        # сетки деталей крепления: [(имя, вершины, треугольники)]
         self._mod_originals = {}        # "Модификатор.свойство" → исходное значение
 
     def input_names(self):
@@ -234,6 +235,15 @@ class BlenderShell:
         for key, value in inputs.items():
             if not self._set_input(key, value):
                 warnings.append(f"Вход {key} не найден в модели")
+        # Детали крепления огибают оболочку и пересчитываются секунды. В быстром превью
+        # их не считаем (берём прошлые сетки), в полном качестве и при выгрузке — заново.
+        cached = (self.cfg.get("quality", {}).get(quality, {}).get("parts") == "cached"
+                  and self._parts_cache is not None)
+        for o in self.parts:
+            if o.hide_viewport != cached:
+                o.hide_viewport = cached
+        if not cached:
+            self._parts_cache = None
         warnings += self._apply_quality(quality)
 
         try:
@@ -262,8 +272,40 @@ class BlenderShell:
         self.last_meta = {"parts": {"shell_tris": int(nt)}}
 
         # Детали крепления: добавляем после оболочки (вьюпорт красит их отдельно, выгрузка их отбрасывает)
-        mount_co = []
+        if getattr(self, "_parts_cache", None) is None:
+            self._parts_cache = self._eval_parts(depsgraph)
+        mount_co, grips = [], []
         all_co, all_tri, offset = [co], [tri], len(co)
+        grip_names = set((self.cfg.get("fit_check") or {}).get("grip_objects", []))
+        for name, c, t in self._parts_cache:
+            mount_co.append(c)
+            grips.append(name in grip_names)
+            all_co.append(c)
+            all_tri.append(t + offset)
+            offset += len(c)
+        if mount_co and self.cfg.get("fit_check"):
+            try:
+                fc = self.cfg["fit_check"]
+                height = float(inputs.get("Socket_2", 0.45))
+                pts = mount_co
+                ring = fc.get("ring_inputs")
+                if ring and any(grips):
+                    inner = float(inputs.get(ring[0], 36.8))
+                    wall = float(get_modifier_input(self.extra[ring[1].split(":")[0]], ring[1].split(":")[1]) or 4.7)
+                    limit = (inner / 2 + wall + 0.5) / 1000.0
+                    ax = np.array(fc.get("shaft_axis_mm", [0, 0]), dtype=np.float64) / 1000.0
+                    pts = [c if not g else c[np.hypot(c[:, 0] - ax[0], c[:, 1] - ax[1]) <= limit]
+                           for c, g in zip(mount_co, grips)]
+                self.last_meta["fit"] = fit_check(np, co, np.vstack(pts), fc, height, tri)
+            except Exception as exc:          # проверка не должна ломать показ модели
+                warnings.append(f"Проверка крепления не выполнена: {exc}")
+        verts = np.vstack(all_co).astype(np.float32)
+        return verts, np.vstack(all_tri).astype(np.int32), warnings
+
+    def _eval_parts(self, depsgraph):
+        """Сетки деталей крепления в мировых координатах. Кэшируются, пока не менялись входы крепления."""
+        np = self.np
+        out = []
         for o in self.parts:
             ev = o.evaluated_get(depsgraph)
             try:
@@ -283,18 +325,8 @@ class BlenderShell:
                 ev.to_mesh_clear()
             w = np.array(ev.matrix_world, dtype=np.float64)
             c = c.reshape(-1, 3).astype(np.float64) @ w[:3, :3].T + w[:3, 3]
-            mount_co.append(c)
-            all_co.append(c)
-            all_tri.append(t.reshape(-1, 3) + offset)
-            offset += len(c)
-        if mount_co and self.cfg.get("fit_check"):
-            try:
-                height = float(inputs.get("Socket_2", 0.45))
-                self.last_meta["fit"] = fit_check(np, co, np.vstack(mount_co), self.cfg["fit_check"], height, tri)
-            except Exception as exc:          # проверка не должна ломать показ модели
-                warnings.append(f"Проверка крепления не выполнена: {exc}")
-        verts = np.vstack(all_co).astype(np.float32)
-        return verts, np.vstack(all_tri).astype(np.int32), warnings
+            out.append((o.name, c, t.reshape(-1, 3)))
+        return out
 
     def _set_input(self, key: str, value) -> bool:
         """«Socket_N» → модификатор оболочки; «alias:Socket_N» → модификатор объекта из objects;
@@ -315,10 +347,14 @@ class BlenderShell:
             mod = self.extra.get(alias)
             if mod is None:
                 return False
-            ok = set_modifier_input(mod, sock, value)
-            if ok:
+            current = get_modifier_input(mod, sock)
+            if current is None:
+                return False
+            if abs(float(current) - float(value)) > 1e-9:       # не трогаем крепление без нужды:
+                set_modifier_input(mod, sock, value)             # его пересчёт — самое долгое
                 mod.id_data.update_tag()
-            return ok
+                self._parts_cache = None
+            return True
         return set_modifier_input(self.mod, key, value)
 
 

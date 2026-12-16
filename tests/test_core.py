@@ -72,10 +72,10 @@ def test_fit_check_and_text():
     assert not r["ok"] and r["lack_mm"] > 0 and r["min_girth_mm"] > r["girth_mm"]
     text = describe(r)
     assert "не помещается" in text and "между уровнями 0 и 0,42" in text
-    high = cat.engine_inputs(dict(cat.defaults(), leg_height=800, mount_height=700))
-    v, f = build_demo(high)
-    mv, _ = build_mount(high)
-    assert "выходит за край" in describe(fit_check(np, v.astype(float), mv.astype(float), cfg, 0.8, f))
+    short = cat.engine_inputs(dict(cat.defaults(), shaft_length=20, offset_bottom=10, offset_top=10, mount_height=150))
+    v, f = build_demo(short)
+    mv, _ = build_mount(short)
+    assert "выходит за край" in describe(fit_check(np, v.astype(float), mv.astype(float), cfg, 0.45, f))
 
 
 def test_session_flow(cat):
@@ -88,13 +88,13 @@ def test_session_flow(cat):
     assert s.set_text("girth_2", "") is False
     assert s.states["girth_2"].error == "Введите значение"
     assert s.values == before
-    # правило: крепление выше голени
+    # дополнительный параметр: высота крепления в пределах модели крепления (55–165 мм)
     s.set_text("girth_2", "330")
-    assert s.set_text("mount_height", "600") is False   # голень 450
-    assert "выше" in s.states["mount_height"].error
-    assert s.set_text("leg_height", "700") is True
+    assert s.set_text("mount_height", "600") is False
+    assert "от 55 до 165" in s.states["mount_height"].error
+    assert s.set_text("mount_height", "120") is True
     assert s.states["mount_height"].error is None
-    assert s.values["mount_height"] == 600
+    assert s.values["mount_height"] == 120
 
 
 def test_repository_roundtrip(tmp_path, cat):
