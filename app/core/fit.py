@@ -1,0 +1,48 @@
+# -*- coding: utf-8 -*-
+"""Текст для врача по результату проверки «крепление помещается в оболочку».
+
+Саму проверку делает воркер (app/engine/worker.py: fit_check) по реальной геометрии,
+здесь только понятная формулировка.
+"""
+from __future__ import annotations
+
+from typing import Optional
+
+from app.core.params import fmt
+
+LEVELS = ((0.0, "0 — щиколотка"), (0.42, "0,42"), (0.78, "0,78"), (1.0, "1 — колено"))
+
+
+def nearest_levels(frac: float) -> str:
+    """Какие уровни обхвата влияют на это сечение: «на уровне 0,42» или «между уровнями 0 и 0,42»."""
+    frac = min(max(frac, 0.0), 1.0)
+    for pos, name in LEVELS:
+        if abs(frac - pos) < 0.06:
+            return f"на уровне {name}"
+    for (a, na), (b, nb) in zip(LEVELS, LEVELS[1:]):
+        if a <= frac <= b:
+            near = na if frac - a < b - frac else nb
+            return f"между уровнями {na.split()[0]} и {nb.split()[0]} (ближе к {near.split()[0]})"
+    return ""
+
+
+def describe(fit: Optional[dict]) -> str:
+    """Пустая строка — всё помещается (или проверка не выполнялась)."""
+    if not fit or fit.get("ok", True):
+        return ""
+    if fit.get("outside"):
+        z0, z1 = fit.get("mount_z_mm", [0, 0])
+        return (f"Крепление выходит за край оболочки: оболочка заканчивается на высоте "
+                f"{fmt(fit.get('shell_top_mm', 0))} мм, а крепление занимает {fmt(z0)}–{fmt(z1)} мм. "
+                "Опустите крепление или увеличьте длину штанги и отступы.")
+    span = (f"{fmt(fit['z_from_mm'])}–{fmt(fit['z_to_mm'])} мм"
+            if fit.get("z_from_mm") != fit.get("z_to_mm") else f"{fmt(fit['z_mm'])} мм")
+    text = (f"Крепление не помещается в оболочку: на высоте {span} не хватает "
+            f"{fmt(fit['lack_mm'])} мм (с учётом стенки и монтажного зазора {fmt(fit.get('gap_mm', 1))} мм).")
+    if fit.get("min_girth_mm"):
+        where = nearest_levels(float(fit.get("frac", 0.0)))
+        text += (f" Обхват там сейчас около {fmt(fit['girth_mm'])} мм, нужен не меньше "
+                 f"{fmt(fit['min_girth_mm'])} мм: увеличьте обхват {where} или сдвиньте крепление по высоте.")
+    else:
+        text += " Увеличьте обхват в этом месте или сдвиньте крепление по высоте."
+    return text

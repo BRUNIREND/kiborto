@@ -8,6 +8,8 @@ from typing import Optional
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
+from app.core import settings as settings_store
+from app.core.fit import describe as describe_fit
 from app.core.params import ParamCatalog
 from app.core.repository import ProjectRepository
 from app.core.session import ProjectSession
@@ -69,6 +71,7 @@ class EditorScreen(QWidget):
         q = catalog.engine.quality
         self._needs_refine = q.get("preview", {}) != q.get("final", {})   # превью отличается от финала
         self._export: Optional[ExportDialog] = None
+        self._last_fit: Optional[dict] = None
 
         root = QVBoxLayout(self)
         root.setContentsMargins(14, 12, 14, 14)
@@ -81,7 +84,8 @@ class EditorScreen(QWidget):
 
         body = QHBoxLayout()
         body.setSpacing(14)
-        self.panel = ParamsPanel(catalog)
+        self.panel = ParamsPanel(catalog, advanced=bool(settings_ref().get("advanced_mode", False)))
+        self.panel.advancedToggled.connect(self._save_advanced)
         self.viewport = ViewportCard()
         body.addWidget(self.panel, 40)
         body.addWidget(self.viewport, 60)
@@ -102,6 +106,14 @@ class EditorScreen(QWidget):
         self._refine.setSingleShot(True)
         self._refine.setInterval(REFINE_MS)
         self._refine.timeout.connect(self._request_refine)
+
+    def _save_advanced(self, on: bool) -> None:
+        data = self._settings_ref()
+        data["advanced_mode"] = on
+        try:
+            settings_store.save(data)
+        except Exception:
+            log.exception("Не удалось сохранить режим панели параметров")
 
     # ── проект ────────────────────────────────────────────────────────
     def open_session(self, session: ProjectSession) -> None:
@@ -166,12 +178,17 @@ class EditorScreen(QWidget):
                      data["meta"].get("elapsed_ms"), len(data["triangles"]))
             if data["tag"] == "export":
                 if self._export is not None and data["seq"] == self._export.seq:
-                    self._export.on_mesh(data["vertices"], data["triangles"])
+                    n = (data["meta"].get("parts") or {}).get("shell_tris")
+                    tris = data["triangles"][:n] if n else data["triangles"]   # только оболочка
+                    self._export.on_mesh(data["vertices"], tris)
                 return
             if data["seq"] <= self._shown_seq:
                 return                            # пришёл ответ старее показанного
             self._shown_seq = data["seq"]
-            self.viewport.set_mesh(data["vertices"], data["triangles"])
+            self.viewport.set_mesh(data["vertices"], data["triangles"],
+                                   (data["meta"].get("parts") or {}).get("shell_tris"))
+            self._last_fit = data["meta"].get("fit")
+            self.panel.set_fit(describe_fit(self._last_fit))
             if data["seq"] >= self._view_seq:     # промежуточные модели показываем, индикатор держим
                 self.viewport.set_busy(None)
                 if data["meta"].get("quality") == "preview" and self._needs_refine:
@@ -255,6 +272,13 @@ class EditorScreen(QWidget):
                 f"Эти параметры остались со значениями по умолчанию:\n{names}\n\n"
                 "Проверьте их перед печатью.",
                 [("Вернуться к параметрам", "Secondary"), ("Всё равно выгрузить", "Primary")], width=520)
+            if choice != 1:
+                return
+        fit_text = describe_fit(self._last_fit)
+        if fit_text:
+            choice = MessageDialog.ask(
+                self, "Крепление не помещается", fit_text + "\n\nОболочку можно выгрузить, но крепление внутрь не встанет.",
+                [("Вернуться к параметрам", "Secondary"), ("Всё равно выгрузить", "Primary")], width=540)
             if choice != 1:
                 return
         dlg = ExportDialog(self, s.patient_name, self.catalog.engine.unit_scale, self._settings_ref())

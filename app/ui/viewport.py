@@ -38,6 +38,8 @@ class ViewportCard(Card):
     def __init__(self, parent=None):
         super().__init__(parent, shadow=False, name="ViewCard")
         self._mesh = None
+        self._mount = None
+        self._mount_actor = None
         self._shadow_actor = None
         self._actor = None
         self._floor_actor = None
@@ -191,13 +193,13 @@ class ViewportCard(Card):
             log.debug("тень не добавлена", exc_info=True)
             self._shadow_actor = None
 
-    def set_mesh(self, vertices: np.ndarray, triangles: np.ndarray) -> None:
+    def set_mesh(self, vertices: np.ndarray, triangles: np.ndarray, shell_tris: Optional[int] = None) -> None:
+        """Оболочка — первые shell_tris треугольников, дальше детали крепления (другим цветом)."""
         if self.plotter is None or len(triangles) == 0:
             return
-        faces = np.hstack([np.full((len(triangles), 1), 3, dtype=np.int64),
-                           triangles.astype(np.int64)]).ravel()
-        mesh = pv.PolyData(np.asarray(vertices, dtype=np.float32), faces)
-        mesh = mesh.compute_normals(cell_normals=False, split_vertices=False, auto_orient_normals=False)
+        vertices = np.asarray(vertices, dtype=np.float32)
+        n = shell_tris if shell_tris and shell_tris < len(triangles) else len(triangles)
+        mesh = self._poly(vertices, triangles[:n])
         if self._mesh is None:
             self._mesh = mesh
             self._actor = self.plotter.add_mesh(
@@ -205,6 +207,19 @@ class ViewportCard(Card):
                 ambient=0.3, diffuse=0.85, show_edges=False)
         else:
             self._mesh.copy_from(mesh, deep=True)
+        # детали крепления
+        if n < len(triangles):
+            parts = self._poly(vertices, triangles[n:])
+            if self._mount is None:
+                self._mount = parts
+                self._mount_actor = self.plotter.add_mesh(
+                    self._mount, color=C.MOUNT, smooth_shading=True, specular=0.3, ambient=0.35,
+                    diffuse=0.8, reset_camera=False)
+            else:
+                self._mount.copy_from(parts, deep=True)
+                self._mount_actor.SetVisibility(True)
+        elif self._mount_actor is not None:
+            self._mount_actor.SetVisibility(False)
         self._update_floor()
         self._update_shadow()
         self.stack.setCurrentWidget(self.plotter.interactor)
@@ -212,6 +227,16 @@ class ViewportCard(Card):
             self._has_view = True
             self.reset_view()
         self.plotter.render()
+
+    @staticmethod
+    def _poly(vertices, triangles):
+        used = np.unique(triangles)                    # только свои вершины — без висящих точек
+        remap = np.full(len(vertices), -1, dtype=np.int64)
+        remap[used] = np.arange(len(used))
+        tri = remap[triangles.astype(np.int64)]
+        faces = np.hstack([np.full((len(tri), 1), 3, dtype=np.int64), tri]).ravel()
+        mesh = pv.PolyData(vertices[used], faces)
+        return mesh.compute_normals(cell_normals=False, split_vertices=False, auto_orient_normals=False)
 
     def _update_floor(self):
         b = self._mesh.bounds

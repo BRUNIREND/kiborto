@@ -18,17 +18,32 @@ class _Item:
 
 class _Iface:
     items_tree = [_Item("Socket_2", "Высота"), _Item("Socket_3", "Обхват на уровне 0"),
-                  _Item("Socket_4", "Обхват на уровне 0,42"), _Item("Socket_22", "Длина оставшейся голени, мм")]
+                  _Item("Socket_4", "Обхват на уровне 0,42"), _Item("Socket_23", "Длина штанги, мм")]
 
 class _Sock:
     def __init__(self, v): self.default_value = v
 
+class _Socks(list):
+    """node.inputs: по номеру и по имени, как в Blender."""
+    def __init__(self, named):
+        super().__init__(named.values())
+        self._named = named
+    def get(self, k): return self._named.get(k)
+
 class _Node:
-    def __init__(self, inputs): self.inputs = inputs
+    bl_idname = "ShaderNodeMath"
+    def __init__(self, inputs): self.inputs = _Socks(inputs)
+
+class _Nodes(dict):
+    def __iter__(self): return iter(list(self.values()))
 
 class _Group:
     interface = _Iface()
-    nodes = {"Subdivision Surface": _Node({"Level": _Sock(3)})}
+    def __init__(self):
+        self.name = "Голень • 4 сечения • обрезка и задний вырез"
+        self.nodes = _Nodes({"Subdivision Surface": _Node({"Level": _Sock(3)}),
+                      "Математика.118": _Node({"Value": _Sock(0.5), "Value_001": _Sock(75.0)}),
+                      "Математика.119": _Node({"Value": _Sock(0.5), "Value_001": _Sock(107.0)})})
     def interface_update(self, ctx): pass
 
 class _Val:
@@ -43,7 +58,8 @@ class _Props:
         vals = dict(Socket_2=0.45, Socket_3=0.2432, Socket_4=0.337, Socket_5=0.464, Socket_6=0.4206,
                     Socket_9=0.84, Socket_10=0.88, Socket_11=0.93, Socket_12=0.94, Socket_13=0.0,
                     Socket_14=-0.0005, Socket_15=0.005, Socket_16=0.004, Socket_17=0.0101, Socket_18=0.0,
-                    Socket_19=100.0, Socket_20=0.08, Socket_21=148.88, Socket_22=428.94)
+                    Socket_19=100.0, Socket_20=0.08, Socket_21=148.87, Socket_23=0.48,
+                    Socket_1=36.8)
         for k, v in vals.items():
             setattr(self.inputs, k, _Val(v))
 
@@ -79,14 +95,18 @@ class _Mods(list):
         return list.__getitem__(self, k)
 
 class _Obj:
-    def __init__(self):
-        self.modifiers = _Mods([_Mod("Форма • 4 сечения"), _Mod("Стенка • 2 мм • равномерная")])
+    def __init__(self, name="Голень • новая • 4 сечения", mods=("Форма • 4 сечения", "Стенка • 2 мм • равномерная")):
+        self.name, self.parent = name, None
+        self.modifiers = _Mods([_Mod(m) for m in mods])
+        for m in self.modifiers:
+            m.id_data = self
         self.hide_viewport = False
         self.matrix_world = np.eye(4).tolist()
     def hide_set(self, v): pass
     def update_tag(self): pass
     def evaluated_get(self, dg): return self
-    def to_mesh(self): return _Mesh(self.modifiers[0].properties.inputs.Socket_4.value)
+    def to_mesh(self):
+        return _Mesh(self.modifiers[0].properties.inputs.Socket_4.value if self.modifiers else 0.01)
     def to_mesh_clear(self): pass
 
 class _Objs(dict):
@@ -96,7 +116,10 @@ class _Objs(dict):
 
 class _Data:
     loaded = None
-    objects = _Objs({"Голень • новая • 4 сечения": _Obj(), "Магниты • 9 пар • шаг 50 мм": _Obj()})
+    objects = _Objs({"Голень • новая • 4 сечения": _Obj(),
+                     "Магниты • 9 пар • шаг 50 мм": _Obj("Магниты • 9 пар • шаг 50 мм"),
+                     "GN • Основание": _Obj("GN • Основание", ("Полукольца • мм",)),
+                     "Wedge_Slider": _Obj("Wedge_Slider", ())})
 data = _Data()
 
 class _DG:

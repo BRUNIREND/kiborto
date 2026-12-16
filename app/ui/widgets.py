@@ -6,7 +6,7 @@ from typing import Callable, List, Optional
 
 from PySide6.QtCore import QEvent, QPoint, QRect, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QPainter, QPen
-from PySide6.QtWidgets import (
+from PySide6.QtWidgets import (QAbstractButton, 
     QDialog, QFrame, QGraphicsDropShadowEffect, QHBoxLayout, QLabel, QLineEdit,
     QPushButton, QToolButton, QVBoxLayout, QWidget,
 )
@@ -279,3 +279,26 @@ class Toast(QFrame):
     @classmethod
     def show_text(cls, parent: QWidget, text: str) -> None:
         cls(parent, text).show()
+
+
+class Toggle(QAbstractButton):
+    """Переключатель-«таблетка», как «Расширенный» в слайсерах."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setCheckable(True)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setFixedSize(40, 22)
+
+    def paintEvent(self, _):
+        from PySide6.QtGui import QColor, QPainter
+        from app.ui.theme import C
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        on = self.isChecked()
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(C.ACCENT if on else C.FIELD_BORDER))
+        p.drawRoundedRect(self.rect(), 11, 11)
+        p.setBrush(QColor("white"))
+        x = self.width() - 19 if on else 3
+        p.drawEllipse(x, 3, 16, 16)

@@ -34,6 +34,7 @@ class ParamDef:
     level: Optional[int] = None          # номер уровня обхвата (для схемы в подсказке)
     measure: Optional[str] = None        # "height" | "shell" — тип схемы в подсказке
     transform: Optional[Dict[str, Any]] = None
+    advanced: bool = False               # показывается только в расширенном режиме
     hint: Hint = field(default_factory=Hint)
 
 
@@ -89,7 +90,7 @@ class ParamCatalog:
                 id=p["id"], label=p["label"], socket=p["socket"],
                 default=float(p["default"]), min=float(p["min"]), max=float(p["max"]),
                 unit=p.get("unit", "мм"), level=p.get("level"), measure=p.get("measure"),
-                transform=p.get("transform"), hint=hint,
+                transform=p.get("transform"), advanced=bool(p.get("advanced", False)), hint=hint,
             ))
         rules = [Rule(**r) for r in data.get("rules", [])]
         return cls(engine, params, rules)
@@ -99,6 +100,12 @@ class ParamCatalog:
 
     def ids(self) -> List[str]:
         return [p.id for p in self.params]
+
+    def basic(self) -> List[ParamDef]:
+        return [p for p in self.params if not p.advanced]
+
+    def advanced(self) -> List[ParamDef]:
+        return [p for p in self.params if p.advanced]
 
     def defaults(self) -> Dict[str, float]:
         return {p.id: p.default for p in self.params}
@@ -143,14 +150,17 @@ class ParamCatalog:
 
     # ── перевод во входы Blender ──────────────────────────────────────
     def engine_inputs(self, values: Mapping[str, float]) -> Dict[str, float]:
-        """Значения интерфейса (мм) → словарь {Socket_N: значение} для модификатора."""
+        """Значения интерфейса (мм) → словарь входов модели.
+
+        Ключи: «Socket_N» — модификатор оболочки, «<объект>:Socket_N» — модификатор
+        другого объекта из engine.objects, «node:<узел>/<номер входа>» — значение узла."""
         scale = self.engine.unit_scale
         inputs: Dict[str, float] = dict(self.engine.fixed_inputs)
         for p in self.params:
             value = float(values[p.id])
             t = p.transform or {}
             if t.get("type") == "raw":
-                pass                      # вход модели уже в мм — передаём как есть
+                value += float(t.get("add", 0.0))   # вход модели уже в мм — передаём как есть
             elif t.get("type") == "percent_of":
                 base = float(values[t["param"]])
                 pct = 100.0 * value / base if base > 0 else 100.0
