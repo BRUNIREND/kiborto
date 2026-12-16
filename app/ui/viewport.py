@@ -228,6 +228,17 @@ class ViewportCard(Card):
             self.reset_view()
         self.plotter.render()
 
+    def set_xray(self, on: bool) -> None:
+        """Полупрозрачная оболочка — чтобы было видно, где крепление упирается в стенку."""
+        if self._actor is None:
+            return
+        prop = self._actor.GetProperty()
+        target = 0.35 if on else 1.0
+        if abs(prop.GetOpacity() - target) > 1e-3:
+            prop.SetOpacity(target)
+            if self.plotter is not None:
+                self.plotter.render()
+
     @staticmethod
     def _poly(vertices, triangles):
         used = np.unique(triangles)                    # только свои вершины — без висящих точек
