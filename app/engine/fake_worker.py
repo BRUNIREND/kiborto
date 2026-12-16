@@ -131,7 +131,8 @@ def main(argv=None) -> int:
             from app.engine.worker import fit_check
             meta["fit"] = fit_check(np, v.astype(np.float64), mv.astype(np.float64),
                                     {"shaft_axis_mm": [AXIS[0] * 1000, AXIS[1] * 1000], "gap_mm": 1.0},
-                                    float(inputs.get("Socket_2", 0.45)), f)
+                                    float(inputs.get("Socket_2", 0.45)), f,
+                                    [float(inputs.get(k, 0.3)) for k in GIRTHS])
             f = np.vstack([f, mf + len(v)])
             v = np.vstack([v, mv])
             P.write_frame(proto_out, P.MESH, P.pack_mesh(int(req.get("seq", 0)), v, f, meta))
