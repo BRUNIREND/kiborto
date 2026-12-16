@@ -251,8 +251,10 @@ class BlenderShell:
         except Exception:
             pass
         self.obj.update_tag()
+        t0 = time.perf_counter()
         depsgraph = self.bpy.context.evaluated_depsgraph_get()
         depsgraph.update()
+        t_eval = time.perf_counter()
         evaluated = self.obj.evaluated_get(depsgraph)
         mesh = evaluated.to_mesh()
         try:
@@ -270,10 +272,12 @@ class BlenderShell:
         co = co.reshape(-1, 3).astype(np.float64) @ mw[:3, :3].T + mw[:3, 3]
         tri = tri.reshape(-1, 3)
         self.last_meta = {"parts": {"shell_tris": int(nt)}}
+        t_mesh = time.perf_counter()
 
         # Детали крепления: добавляем после оболочки (вьюпорт красит их отдельно, выгрузка их отбрасывает)
         if getattr(self, "_parts_cache", None) is None:
             self._parts_cache = self._eval_parts(depsgraph)
+        t_parts = time.perf_counter()
         mount_co, grips = [], []
         all_co, all_tri, offset = [co], [tri], len(co)
         grip_names = set((self.cfg.get("fit_check") or {}).get("grip_objects", []))
@@ -296,9 +300,13 @@ class BlenderShell:
                     ax = np.array(fc.get("shaft_axis_mm", [0, 0]), dtype=np.float64) / 1000.0
                     pts = [c if not g else c[np.hypot(c[:, 0] - ax[0], c[:, 1] - ax[1]) <= limit]
                            for c, g in zip(mount_co, grips)]
-                self.last_meta["fit"] = fit_check(np, co, np.vstack(pts), fc, height, tri)
+                girths = [float(inputs[k]) for k in fc.get("girth_inputs", []) if k in inputs]
+                self.last_meta["fit"] = fit_check(np, co, np.vstack(pts), fc, height, tri, girths or None)
             except Exception as exc:          # проверка не должна ломать показ модели
                 warnings.append(f"Проверка крепления не выполнена: {exc}")
+        t_fit = time.perf_counter()
+        self.last_meta["timing_ms"] = {"depsgraph": round((t_eval - t0) * 1000), "shell_mesh": round((t_mesh - t_eval) * 1000),
+                                       "parts": round((t_parts - t_mesh) * 1000), "fit": round((t_fit - t_parts) * 1000)}
         verts = np.vstack(all_co).astype(np.float32)
         return verts, np.vstack(all_tri).astype(np.int32), warnings
 
@@ -350,7 +358,7 @@ class BlenderShell:
             current = get_modifier_input(mod, sock)
             if current is None:
                 return False
-            if abs(float(current) - float(value)) > 1e-9:       # не трогаем крепление без нужды:
+            if abs(float(current) - float(value)) > 1e-4:       # не трогаем крепление без нужды:
                 set_modifier_input(mod, sock, value)             # его пересчёт — самое долгое
                 mod.id_data.update_tag()
                 self._parts_cache = None
@@ -411,7 +419,7 @@ def section_points(np, verts, tris, z):
     return np.vstack(pts) if pts else np.empty((0, 3))
 
 
-def fit_check(np, shell, mount, cfg: dict, height_m: float, shell_tris=None) -> dict:
+def fit_check(np, shell, mount, cfg: dict, height_m: float, shell_tris=None, girths=None) -> dict:
     """Помещается ли крепление внутрь оболочки.
 
     Режем оболочку и крепление горизонтальными сечениями по высоте крепления. В каждом
@@ -481,6 +489,9 @@ def fit_check(np, shell, mount, cfg: dict, height_m: float, shell_tris=None) -> 
     if worst is not None:
         k, z, girth = worst
         frac = z / height_m if height_m > 0 else 0.0
+        if girths and len(girths) == len(LEVELS):
+            # обхват по замерам врача на этой высоте — понятнее, чем периметр сечения с бортиками
+            girth = float(np.interp(min(max(frac, 0.0), 1.0), LEVELS, girths))
         need = girth + 2 * np.pi * k
         out.update(ok=False, lack_mm=round(k * 1000, 1), z_mm=round(z * 1000, 1),
                    z_from_mm=round(min(bad_z) * 1000, 1), z_to_mm=round(max(bad_z) * 1000, 1),

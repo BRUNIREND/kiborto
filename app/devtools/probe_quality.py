@@ -47,6 +47,7 @@ def run_inside_blender(out_path: str) -> None:
         size = (pts.max(axis=0) - pts.min(axis=0)) / cat.engine.unit_scale
         fit = shell.last_meta.get("fit") or {}
         lines.append(f"{ms:8.0f} мс  {n:8d} треуг. оболочки  габарит {' × '.join(f'{d:.0f}' for d in size)} мм  {label}")
+        lines.append(f"          время: {shell.last_meta.get('timing_ms')}")
         lines.append("          крепление: " + (describe(fit) or f"помещается (высота {fit.get('mount_z_mm')} мм)"))
         for w in warnings:
             lines.append(f"          ! {w}")
