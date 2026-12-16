@@ -188,7 +188,9 @@ class EditorScreen(QWidget):
             self.viewport.set_mesh(data["vertices"], data["triangles"],
                                    (data["meta"].get("parts") or {}).get("shell_tris"))
             self._last_fit = data["meta"].get("fit")
-            self.panel.set_fit(describe_fit(self._last_fit))
+            fit_text = describe_fit(self._last_fit)
+            self.panel.set_fit(fit_text)
+            self.viewport.set_xray(bool(fit_text))
             if data["seq"] >= self._view_seq:     # промежуточные модели показываем, индикатор держим
                 self.viewport.set_busy(None)
                 if data["meta"].get("quality") == "preview" and self._needs_refine:

@@ -225,7 +225,7 @@ class Tour(QObject):
     def fit_fail(self):
         """Худая щиколотка — крепление не помещается, панель показывает проблему."""
         ed = self.w.editor
-        for pid, text in (("girth_1", "150"), ("girth_2", "210")):
+        for pid, text in (("girth_1", "160"), ("girth_2", "230"), ("girth_3", "470")):
             ed.panel.rows[pid].field.set_text(text)
             ed._on_edit(pid, text)
         self._wait_left = 60
