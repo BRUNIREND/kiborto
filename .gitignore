@@ -50,3 +50,7 @@ Thumbs.db
 Desktop.ini
 .DS_Store
 ._*
+
+# Локальные настройки Claude Code и rtk
+.claude/settings.local.json
+.rtk/
