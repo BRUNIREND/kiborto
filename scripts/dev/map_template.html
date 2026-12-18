@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Карта проекта Kiborto</title>
+<meta name="claude:search" content="Интерактивная карта кода приложения Kiborto: модули, данные, сборка и связи между ними в виде графа. Можно искать узел, фильтровать по слоям, открыть описание модуля и пройти по шагам основные потоки — ввод замера, выгрузку, запуск и сборку. Похоже на граф зависимостей или архитектурную схему.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#eef1f3,#1e2226);--ink:light-dark(#0d0f11,#eef1f3);--mut:light-dark(#4d565e,#9aa4ad);--line:light-dark(#b3bcc4,#323a41);--red:#e8251a;--card:light-dark(#fff,#23282d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;margin:0;line-height:1.08}
+button,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:#16191c;color:#eef1f3;padding:20px clamp(16px,3vw,32px) 16px}
+header h1{font-size:clamp(26px,4vw,40px)}
+header p{margin:6px 0 0;color:#9aa4ad;max-width:70ch}
+.stats{display:flex;flex-wrap:wrap;gap:22px;margin-top:14px}
+.stats b{display:block;font:700 26px "Inter Tight",sans-serif;color:#fff}
+.stats span{color:#9aa4ad;font-size:13px}
+</style>
+<header>
+<h1>Карта проекта Kiborto</h1>
+<p>Окно на PySide6 говорит с отдельным процессом Blender через stdin/stdout. Всё, что связывает поля врача с моделью Кости, лежит в params.json. Нажмите на узел, чтобы увидеть, что это и с чем связано, или пройдите поток по шагам.</p>
+<div class="stats" id="stats"></div>
+</header>
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) 360px;min-height:calc(100vh - 160px)}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px clamp(16px,3vw,32px);background:var(--panel);border-bottom:1px solid var(--line)}
+.tools input{height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px;width:220px}
+.chip{height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line);background:var(--card);cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:13px}
+.chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.chip[aria-pressed=false]{opacity:.45}
+.chip:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+#stage{position:relative;min-height:560px;background:var(--bg)}
+#svg{width:100%;height:100%;display:block;position:absolute;inset:0;cursor:grab}
+.node text{font:600 11px Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;pointer-events:none}
+.link{stroke:var(--line);stroke-opacity:.9}
+.link.runtime,.link.reads,.link.writes,.link.uses{stroke-dasharray:4 3}
+.link.builds{stroke-dasharray:1 3}
+.dim{opacity:.12}
+.hot{stroke:var(--red)!important;stroke-opacity:1!important;stroke-width:2.4px!important}
+.legend{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--mut);background:var(--panel);padding:6px 10px;border-radius:8px}
+</style>
+<div class="tools" id="tools">
+<input id="q" type="search" placeholder="Найти модуль или файл" aria-label="Найти модуль или файл">
+</div>
+<main>
+<section id="stage"><svg id="svg" role="img" aria-label="Граф модулей и связей"></svg>
+<div class="legend">— импорт &nbsp; ‑ ‑ выполнение и данные &nbsp; ··· сборка &nbsp; Колесо — масштаб, перетаскивание — сдвиг</div></section>
+<style>
+aside{background:var(--panel);border-left:1px solid var(--line);padding:18px;overflow:auto;max-height:calc(100vh - 160px)}
+@media(max-width:900px){aside{border-left:0;border-top:1px solid var(--line);max-height:none}}
+aside h2{font-size:22px;margin-bottom:4px}
+aside h3{font-size:15px;margin:18px 0 8px}
+.file{font-size:13px;color:var(--mut);overflow-wrap:anywhere}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;color:#fff;margin:8px 0}
+.rel{list-style:none;padding:0;margin:0}
+.rel li{padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.rel button{background:none;border:0;padding:0;cursor:pointer;font-weight:600;text-decoration:underline;text-decoration-color:var(--line)}
+.rel small{display:block;color:var(--mut)}
+.flows{display:grid;gap:8px}
+.flows button{min-height:44px;text-align:start;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer;font-weight:600}
+.flows button[aria-pressed=true]{border-color:var(--red);box-shadow:inset 4px 0 0 var(--red)}
+ol.steps{padding-left:22px;margin:8px 0 0}
+ol.steps li{margin:6px 0;font-size:13px}
+ol.steps button{background:none;border:0;padding:0;font-weight:600;cursor:pointer;color:var(--red)}
+.syms{font-size:12px;color:var(--mut);line-height:1.7}
+</style>
+<aside id="side"></aside>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+{
+const G = __DATA__;
+const COL = {entry:"#16191c",ui:"#2f5bd3",core:"#0b7a84",engine:"#e8251a",export:"#d9730d",devtools:"#8a3ffc",tests:"#5c7c2b",data:"#b5179e",external:"#7a858f",build:"#4a5560"};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const byId = new Map(G.nodes.map(n => [n.id, n]));
+const loc = G.nodes.reduce((a, n) => a + n.loc, 0);
+document.getElementById("stats").innerHTML = [
+  [G.nodes.filter(n => n.loc).length, "модулей Python"], [loc, "строк кода"], [G.edges.length, "связей"], [G.flows.length, "ключевых потока"]
+].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join("");
+const on = new Set(Object.keys(G.layers));
+const tools = document.getElementById("tools");
+tools.insertAdjacentHTML("beforeend", Object.entries(G.layers).map(([k, v]) =>
+  `<button class="chip" data-l="${k}" aria-pressed="true"><i style="background:${COL[k]}"></i>${esc(v)}</button>`).join(""));
+const svg = d3.select("#svg"), root = svg.append("g");
+svg.call(d3.zoom().scaleExtent([.3, 4]).on("zoom", e => root.attr("transform", e.transform)));
+const order = ["build","entry","ui","core","export","engine","data","external","devtools","tests"];
+const nodes = G.nodes.map(n => ({...n})), links = G.edges.map(e => ({...e}));
+const link = root.append("g").selectAll("line").data(links).join("line").attr("class", d => "link " + d.kind).attr("stroke-width", 1.2);
+const node = root.append("g").selectAll("g").data(nodes).join("g").attr("class", "node").attr("tabindex", 0).attr("role", "button")
+  .attr("aria-label", d => d.label);
+node.append("circle").attr("r", d => d.loc ? 6 + Math.sqrt(d.loc) / 2.6 : 7).attr("fill", d => COL[d.layer])
+  .attr("stroke", d => d.loc ? "none" : "var(--ink)").attr("stroke-width", 1.5).attr("stroke-dasharray", d => d.loc ? null : "2 2");
+node.append("text").text(d => d.label).attr("x", d => (d.loc ? 8 + Math.sqrt(d.loc) / 2.6 : 10)).attr("y", 4);
+let W = 800, H = 600;
+const sim = d3.forceSimulation(nodes)
+  .force("link", d3.forceLink(links).id(d => d.id).distance(70).strength(.35))
+  .force("charge", d3.forceManyBody().strength(-260))
+  .force("x", d3.forceX(d => (order.indexOf(d.layer) + .5) / order.length * W).strength(.12))
+  .force("y", d3.forceY(() => H / 2).strength(.06))
+  .force("col", d3.forceCollide(d => (d.loc ? 10 + Math.sqrt(d.loc) / 2.6 : 12)))
+  .on("tick", () => {
+    link.attr("x1", d => d.source.x).attr("y1", d => d.source.y).attr("x2", d => d.target.x).attr("y2", d => d.target.y);
+    node.attr("transform", d => `translate(${d.x},${d.y})`);
+  });
+const resize = () => { const r = document.getElementById("stage").getBoundingClientRect(); W = r.width; H = r.height;
+  sim.force("x").x(d => (order.indexOf(d.layer) + .5) / order.length * W); sim.force("y").y(H / 2); sim.alpha(.5).restart(); };
+const ro = new ResizeObserver(resize); ro.observe(document.getElementById("stage"));
+node.call(d3.drag().on("start", (e, d) => { if (!e.active) sim.alphaTarget(.2).restart(); d.fx = d.x; d.fy = d.y; })
+  .on("drag", (e, d) => { d.fx = e.x; d.fy = e.y; }).on("end", (e, d) => { if (!e.active) sim.alphaTarget(0); d.fx = null; d.fy = null; }));
+const side = document.getElementById("side");
+let flow = null;
+function applyFilter() {
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  node.classed("dim", d => !on.has(d.layer) || (q && !(d.id + " " + d.file + " " + d.desc).toLowerCase().includes(q)));
+  link.classed("dim", d => !on.has(d.source.layer) || !on.has(d.target.layer));
+}
+function rels(id) {
+  const out = G.edges.filter(e => e.source === id), inn = G.edges.filter(e => e.target === id);
+  const li = (e, other) => `<li><button data-go="${esc(other)}">${esc(byId.get(other).label)}</button><small>${esc(e.why)}</small></li>`;
+  return `<h3>Зависит от (${out.length})</h3><ul class="rel">${out.map(e => li(e, e.target)).join("") || "<li>—</li>"}</ul>
+          <h3>От него зависят (${inn.length})</h3><ul class="rel">${inn.map(e => li(e, e.source)).join("") || "<li>—</li>"}</ul>`;
+}
+function select(id) {
+  const n = byId.get(id); if (!n) return;
+  const near = new Set([id]); G.edges.forEach(e => { if (e.source === id) near.add(e.target); if (e.target === id) near.add(e.source); });
+  node.classed("dim", d => !near.has(d.id));
+  link.classed("dim", d => d.source.id !== id && d.target.id !== id).classed("hot", d => d.source.id === id || d.target.id === id);
+  side.innerHTML = `<h2>${esc(n.label)}</h2><div class="file">${esc(n.file)}${n.loc ? " · " + n.loc + " строк" : ""}</div>
+   <span class="tag" style="background:${COL[n.layer]}">${esc(G.layers[n.layer])}</span><p>${esc(n.desc)}</p>
+   ${n.symbols.length ? `<h3>Что внутри</h3><div class="syms">${n.symbols.map(esc).join(" · ")}</div>` : ""}
+   ${rels(id)}<h3>Потоки</h3>${flowsHtml()}`;
+}
+function flowsHtml() {
+  return `<div class="flows">${G.flows.map(f => `<button data-flow="${f.id}" aria-pressed="${flow === f.id}">${esc(f.name)}</button>`).join("")}</div>` +
+   (flow ? (() => { const f = G.flows.find(x => x.id === flow);
+     return `<ol class="steps">${f.steps.map(s => `<li><button data-go="${esc(s.node)}">${esc(byId.get(s.node).label)}</button> — ${esc(s.text)}</li>`).join("")}</ol>`; })() : "");
+}
+function showFlow(id) {
+  flow = flow === id ? null : id;
+  if (!flow) { node.classed("dim", false); link.classed("dim", false).classed("hot", false); home(); return; }
+  const f = G.flows.find(x => x.id === flow), ids = f.steps.map(s => s.node), set = new Set(ids);
+  const pairs = new Set(); for (let i = 1; i < ids.length; i++) { pairs.add(ids[i - 1] + ">" + ids[i]); pairs.add(ids[i] + ">" + ids[i - 1]); }
+  node.classed("dim", d => !set.has(d.id));
+  link.classed("hot", d => pairs.has(d.source.id + ">" + d.target.id)).classed("dim", d => !pairs.has(d.source.id + ">" + d.target.id));
+  side.innerHTML = `<h2>${esc(f.name)}</h2><p class="file">Шаги по порядку — нажмите, чтобы открыть узел.</p>${flowsHtml()}`;
+}
+function home() {
+  side.innerHTML = `<h2>Как читать карту</h2><p>Цвет — слой, размер — объём кода. Пунктир — связи при работе программы и данные, точки — сборка. Узлы с пунктирной обводкой — файлы, данные и внешние программы.</p>
+   <h3>Пройти поток по шагам</h3>${flowsHtml()}
+   <h3>Больше всего связей</h3><ul class="rel">${[...G.nodes].sort((a, b) => b.deg - a.deg).slice(0, 6).map(n => `<li><button data-go="${esc(n.id)}">${esc(n.label)}</button><small>${n.deg} связей — ${esc(n.desc)}</small></li>`).join("")}</ul>`;
+}
+side.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.go) { flow = null; select(b.dataset.go); } else if (b.dataset.flow) showFlow(b.dataset.flow); });
+node.on("click", (e, d) => { flow = null; select(d.id); }).on("keydown", (e, d) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flow = null; select(d.id); } });
+svg.on("click", e => { if (e.target === svg.node()) { flow = null; node.classed("dim", false); link.classed("dim", false).classed("hot", false); applyFilter(); home(); } });
+tools.addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return;
+  const k = b.dataset.l, p = b.getAttribute("aria-pressed") === "true"; b.setAttribute("aria-pressed", String(!p)); p ? on.delete(k) : on.add(k); applyFilter(); });
+document.getElementById("q").addEventListener("input", applyFilter);
+home();
+}
+</script>
+</body></html>

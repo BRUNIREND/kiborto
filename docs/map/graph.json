@@ -1,9 +1,9 @@
 {
  "meta": {
-  "repo": "BRUNIREND/kiborto",
+  "commit": "6aa55b1",
   "branch": "feature/blender-engine-ui",
-  "commit": "758ca18",
-  "date": "2026-12-18"
+  "date": "2026-12-18",
+  "missing": []
  },
  "layers": {
   "entry": "Запуск",
@@ -19,10 +19,221 @@
  },
  "nodes": [
   {
+   "id": "main",
+   "label": "main.py",
+   "file": "main.py",
+   "layer": "entry",
+   "loc": 113,
+   "desc": "Точка входа: окно, режимы --geometry-worker / --demo-worker / --screenshot-tour.",
+   "symbols": [
+    "main"
+   ],
+   "deg": 9
+  },
+  {
+   "id": "app.core.fit",
+   "label": "fit",
+   "file": "app/core/fit.py",
+   "layer": "core",
+   "loc": 48,
+   "desc": "Текст для врача по проверке «крепление помещается».",
+   "symbols": [
+    "nearest_levels",
+    "describe"
+   ],
+   "deg": 4
+  },
+  {
+   "id": "app.core.mesh_io",
+   "label": "mesh_io",
+   "file": "app/core/mesh_io.py",
+   "layer": "core",
+   "loc": 28,
+   "desc": "Запись STL.",
+   "symbols": [
+    "write_stl"
+   ],
+   "deg": 3
+  },
+  {
+   "id": "app.core.params",
+   "label": "params",
+   "file": "app/core/params.py",
+   "layer": "core",
+   "loc": 178,
+   "desc": "Каталог параметров из params.json: разбор ввода, диапазоны, правила, перевод мм → входы модели.",
+   "symbols": [
+    "Hint",
+    "ParamDef",
+    "Rule",
+    "EngineConfig",
+    "ParamCatalog",
+    "fmt"
+   ],
+   "deg": 11
+  },
+  {
+   "id": "app.core.repository",
+   "label": "repository",
+   "file": "app/core/repository.py",
+   "layer": "core",
+   "loc": 120,
+   "desc": "Проекты пациентов в SQLite.",
+   "symbols": [
+    "ProjectRecord",
+    "ProjectRepository"
+   ],
+   "deg": 5
+  },
+  {
+   "id": "app.core.session",
+   "label": "session",
+   "file": "app/core/session.py",
+   "layer": "core",
+   "loc": 122,
+   "desc": "Сессия проекта: значения, подтверждённость, ошибки полей.",
+   "symbols": [
+    "ParamState",
+    "ProjectSession"
+   ],
+   "deg": 6
+  },
+  {
+   "id": "app.core.settings",
+   "label": "settings",
+   "file": "app/core/settings.py",
+   "layer": "core",
+   "loc": 32,
+   "desc": "Настройки пользователя (JSON).",
+   "symbols": [
+    "load",
+    "save"
+   ],
+   "deg": 4
+  },
+  {
+   "id": "app.devtools.probe_quality",
+   "label": "probe_quality",
+   "file": "app/devtools/probe_quality.py",
+   "layer": "devtools",
+   "loc": 94,
+   "desc": "Пробник модели в Blender: время, треугольники, габарит, проверка крепления.",
+   "symbols": [
+    "run_inside_blender",
+    "main"
+   ],
+   "deg": 5
+  },
+  {
+   "id": "app.devtools.screenshot_tour",
+   "label": "screenshot_tour",
+   "file": "app/devtools/screenshot_tour.py",
+   "layer": "devtools",
+   "loc": 315,
+   "desc": "Фототур: приложение само проходит экраны и снимает скриншоты.",
+   "symbols": [
+    "prepare_data_dir",
+    "Tour"
+   ],
+   "deg": 5
+  },
+  {
+   "id": "app.engine.client",
+   "label": "client",
+   "file": "app/engine/client.py",
+   "layer": "engine",
+   "loc": 205,
+   "desc": "Клиент воркера: запускает процесс, шлёт запросы, последний запрос выигрывает.",
+   "symbols": [
+    "GeometryEngine"
+   ],
+   "deg": 6
+  },
+  {
+   "id": "app.engine.fake_worker",
+   "label": "fake_worker",
+   "file": "app/engine/fake_worker.py",
+   "layer": "engine",
+   "loc": 144,
+   "desc": "Демо-воркер без Blender: упрощённая оболочка и кольцо (для тестов и интерфейса).",
+   "symbols": [
+    "build_demo",
+    "build_mount",
+    "main"
+   ],
+   "deg": 4
+  },
+  {
+   "id": "app.engine.locate",
+   "label": "locate",
+   "file": "app/engine/locate.py",
+   "layer": "engine",
+   "loc": 116,
+   "desc": "Как запускать воркер: сборка, bpy, установленный Blender или демо.",
+   "symbols": [
+    "EngineLaunch",
+    "EngineNotFound",
+    "engine_executable",
+    "blender_command",
+    "find_installed_blender",
+    "locate"
+   ],
+   "deg": 6
+  },
+  {
+   "id": "app.engine.protocol",
+   "label": "protocol",
+   "file": "app/engine/protocol.py",
+   "layer": "engine",
+   "loc": 99,
+   "desc": "Бинарные кадры через stdin/stdout: HELO/BULD/MESH/FAIL/QUIT.",
+   "symbols": [
+    "ProtocolError",
+    "write_frame",
+    "write_json",
+    "read_frame",
+    "wait_ready",
+    "pack_mesh",
+    "unpack_mesh"
+   ],
+   "deg": 4
+  },
+  {
+   "id": "app.engine.worker",
+   "label": "worker",
+   "file": "app/engine/worker.py",
+   "layer": "engine",
+   "loc": 503,
+   "desc": "Воркер внутри Blender: ставит входы модели, считает оболочку и крепление, fit_check, отдаёт треугольники.",
+   "symbols": [
+    "main",
+    "set_modifier_input",
+    "get_modifier_input",
+    "BlenderShell",
+    "section_points",
+    "fit_check"
+   ],
+   "deg": 11
+  },
+  {
+   "id": "app.export.slicer",
+   "label": "slicer",
+   "file": "app/export/slicer.py",
+   "layer": "export",
+   "loc": 40,
+   "desc": "Запуск PrusaSlicer/OrcaSlicer из командной строки.",
+   "symbols": [
+    "SlicerError",
+    "is_configured",
+    "slice_to_gcode"
+   ],
+   "deg": 3
+  },
+  {
    "id": "app.paths",
    "label": "paths",
    "file": "app/paths.py",
-   "layer": "entry",
+   "layer": "core",
    "loc": 59,
    "desc": "Пути к ресурсам (в сборке и из исходников) и к папке данных пользователя.",
    "symbols": [
@@ -37,19 +248,33 @@
    "deg": 9
   },
   {
-   "id": "app.ui.theme",
-   "label": "theme",
-   "file": "app/ui/theme.py",
+   "id": "app.ui.dialogs",
+   "label": "dialogs",
+   "file": "app/ui/dialogs.py",
    "layer": "ui",
-   "loc": 211,
-   "desc": "Цвета, шрифт Manrope, таблица стилей по макетам.",
+   "loc": 251,
+   "desc": "Модальные окна: новый/открыть проект, подсказка замера, обучение, настройки.",
    "symbols": [
-    "C",
-    "load_fonts",
-    "font_stack",
-    "apply_theme"
+    "NewProjectDialog",
+    "OpenProjectDialog",
+    "HintDialog",
+    "GuideDialog",
+    "SettingsDialog"
    ],
-   "deg": 6
+   "deg": 9
+  },
+  {
+   "id": "app.ui.editor_screen",
+   "label": "editor_screen",
+   "file": "app/ui/editor_screen.py",
+   "layer": "ui",
+   "loc": 292,
+   "desc": "Редактор: панель параметров + 3D. Превью сразу, полное качество через 0,9 с, проверка крепления, выгрузка.",
+   "symbols": [
+    "TopBar",
+    "EditorScreen"
+   ],
+   "deg": 13
   },
   {
    "id": "app.ui.export_dialog",
@@ -66,30 +291,18 @@
    "deg": 7
   },
   {
-   "id": "app.ui.editor_screen",
-   "label": "editor_screen",
-   "file": "app/ui/editor_screen.py",
+   "id": "app.ui.icons",
+   "label": "icons",
+   "file": "app/ui/icons.py",
    "layer": "ui",
-   "loc": 292,
-   "desc": "Редактор: панель параметров + 3D. Превью сразу, полное качество через 0,9 с, проверка крепления, выгрузка.",
+   "loc": 115,
+   "desc": "SVG-иконки и логотип.",
    "symbols": [
-    "TopBar",
-    "EditorScreen"
+    "render",
+    "asset_or_svg",
+    "icon"
    ],
-   "deg": 13
-  },
-  {
-   "id": "app.ui.params_panel",
-   "label": "params_panel",
-   "file": "app/ui/params_panel.py",
-   "layer": "ui",
-   "loc": 177,
-   "desc": "Поля параметров, переключатель «Расширенный», жёлтая плашка проверки крепления.",
-   "symbols": [
-    "ParamRow",
-    "ParamsPanel"
-   ],
-   "deg": 4
+   "deg": 8
   },
   {
    "id": "app.ui.main_window",
@@ -105,6 +318,31 @@
    "deg": 14
   },
   {
+   "id": "app.ui.measure_diagram",
+   "label": "measure_diagram",
+   "file": "app/ui/measure_diagram.py",
+   "layer": "ui",
+   "loc": 137,
+   "desc": "Схема голени с отмеченным местом замера для подсказки.",
+   "symbols": [
+    "MeasureDiagram"
+   ],
+   "deg": 4
+  },
+  {
+   "id": "app.ui.params_panel",
+   "label": "params_panel",
+   "file": "app/ui/params_panel.py",
+   "layer": "ui",
+   "loc": 177,
+   "desc": "Поля параметров, переключатель «Расширенный», жёлтая плашка проверки крепления.",
+   "symbols": [
+    "ParamRow",
+    "ParamsPanel"
+   ],
+   "deg": 4
+  },
+  {
    "id": "app.ui.start_screen",
    "label": "start_screen",
    "file": "app/ui/start_screen.py",
@@ -116,6 +354,21 @@
     "StartScreen"
    ],
    "deg": 3
+  },
+  {
+   "id": "app.ui.theme",
+   "label": "theme",
+   "file": "app/ui/theme.py",
+   "layer": "ui",
+   "loc": 211,
+   "desc": "Цвета, шрифт Manrope, таблица стилей по макетам.",
+   "symbols": [
+    "C",
+    "load_fonts",
+    "font_stack",
+    "apply_theme"
+   ],
+   "deg": 6
   },
   {
    "id": "app.ui.viewport",
@@ -154,269 +407,6 @@
    "deg": 10
   },
   {
-   "id": "app.ui.icons",
-   "label": "icons",
-   "file": "app/ui/icons.py",
-   "layer": "ui",
-   "loc": 115,
-   "desc": "SVG-иконки и логотип.",
-   "symbols": [
-    "render",
-    "asset_or_svg",
-    "icon"
-   ],
-   "deg": 8
-  },
-  {
-   "id": "app.ui.measure_diagram",
-   "label": "measure_diagram",
-   "file": "app/ui/measure_diagram.py",
-   "layer": "ui",
-   "loc": 137,
-   "desc": "Схема голени с отмеченным местом замера для подсказки.",
-   "symbols": [
-    "MeasureDiagram"
-   ],
-   "deg": 4
-  },
-  {
-   "id": "app.ui.dialogs",
-   "label": "dialogs",
-   "file": "app/ui/dialogs.py",
-   "layer": "ui",
-   "loc": 251,
-   "desc": "Модальные окна: новый/открыть проект, подсказка замера, обучение, настройки.",
-   "symbols": [
-    "NewProjectDialog",
-    "OpenProjectDialog",
-    "HintDialog",
-    "GuideDialog",
-    "SettingsDialog"
-   ],
-   "deg": 9
-  },
-  {
-   "id": "app.engine.protocol",
-   "label": "protocol",
-   "file": "app/engine/protocol.py",
-   "layer": "engine",
-   "loc": 99,
-   "desc": "Бинарные кадры через stdin/stdout: HELO/BULD/MESH/FAIL/QUIT.",
-   "symbols": [
-    "ProtocolError",
-    "write_frame",
-    "write_json",
-    "read_frame",
-    "wait_ready",
-    "pack_mesh",
-    "unpack_mesh"
-   ],
-   "deg": 4
-  },
-  {
-   "id": "app.engine.worker",
-   "label": "worker",
-   "file": "app/engine/worker.py",
-   "layer": "engine",
-   "loc": 503,
-   "desc": "Воркер внутри Blender: ставит входы модели, считает оболочку и крепление, fit_check, отдаёт треугольники.",
-   "symbols": [
-    "main",
-    "set_modifier_input",
-    "get_modifier_input",
-    "BlenderShell",
-    "section_points",
-    "fit_check"
-   ],
-   "deg": 11
-  },
-  {
-   "id": "app.engine.client",
-   "label": "client",
-   "file": "app/engine/client.py",
-   "layer": "engine",
-   "loc": 205,
-   "desc": "Клиент воркера: запускает процесс, шлёт запросы, последний запрос выигрывает.",
-   "symbols": [
-    "GeometryEngine"
-   ],
-   "deg": 6
-  },
-  {
-   "id": "app.engine.locate",
-   "label": "locate",
-   "file": "app/engine/locate.py",
-   "layer": "engine",
-   "loc": 116,
-   "desc": "Как запускать воркер: сборка, bpy, установленный Blender или демо.",
-   "symbols": [
-    "EngineLaunch",
-    "EngineNotFound",
-    "engine_executable",
-    "blender_command",
-    "find_installed_blender",
-    "locate"
-   ],
-   "deg": 6
-  },
-  {
-   "id": "app.engine.fake_worker",
-   "label": "fake_worker",
-   "file": "app/engine/fake_worker.py",
-   "layer": "engine",
-   "loc": 144,
-   "desc": "Демо-воркер без Blender: упрощённая оболочка и кольцо (для тестов и интерфейса).",
-   "symbols": [
-    "build_demo",
-    "build_mount",
-    "main"
-   ],
-   "deg": 4
-  },
-  {
-   "id": "app.export.slicer",
-   "label": "slicer",
-   "file": "app/export/slicer.py",
-   "layer": "export",
-   "loc": 40,
-   "desc": "Запуск PrusaSlicer/OrcaSlicer из командной строки.",
-   "symbols": [
-    "SlicerError",
-    "is_configured",
-    "slice_to_gcode"
-   ],
-   "deg": 3
-  },
-  {
-   "id": "app.core.params",
-   "label": "params",
-   "file": "app/core/params.py",
-   "layer": "core",
-   "loc": 178,
-   "desc": "Каталог параметров из params.json: разбор ввода, диапазоны, правила, перевод мм → входы модели.",
-   "symbols": [
-    "Hint",
-    "ParamDef",
-    "Rule",
-    "EngineConfig",
-    "ParamCatalog",
-    "fmt"
-   ],
-   "deg": 11
-  },
-  {
-   "id": "app.core.repository",
-   "label": "repository",
-   "file": "app/core/repository.py",
-   "layer": "core",
-   "loc": 120,
-   "desc": "Проекты пациентов в SQLite.",
-   "symbols": [
-    "ProjectRecord",
-    "ProjectRepository"
-   ],
-   "deg": 5
-  },
-  {
-   "id": "app.core.fit",
-   "label": "fit",
-   "file": "app/core/fit.py",
-   "layer": "core",
-   "loc": 48,
-   "desc": "Текст для врача по проверке «крепление помещается».",
-   "symbols": [
-    "nearest_levels",
-    "describe"
-   ],
-   "deg": 4
-  },
-  {
-   "id": "app.core.settings",
-   "label": "settings",
-   "file": "app/core/settings.py",
-   "layer": "core",
-   "loc": 32,
-   "desc": "Настройки пользователя (JSON).",
-   "symbols": [
-    "load",
-    "save"
-   ],
-   "deg": 4
-  },
-  {
-   "id": "app.core.mesh_io",
-   "label": "mesh_io",
-   "file": "app/core/mesh_io.py",
-   "layer": "core",
-   "loc": 28,
-   "desc": "Запись STL.",
-   "symbols": [
-    "write_stl"
-   ],
-   "deg": 3
-  },
-  {
-   "id": "app.core.session",
-   "label": "session",
-   "file": "app/core/session.py",
-   "layer": "core",
-   "loc": 122,
-   "desc": "Сессия проекта: значения, подтверждённость, ошибки полей.",
-   "symbols": [
-    "ParamState",
-    "ProjectSession"
-   ],
-   "deg": 6
-  },
-  {
-   "id": "app.devtools.screenshot_tour",
-   "label": "screenshot_tour",
-   "file": "app/devtools/screenshot_tour.py",
-   "layer": "devtools",
-   "loc": 315,
-   "desc": "Фототур: приложение само проходит экраны и снимает скриншоты.",
-   "symbols": [
-    "prepare_data_dir",
-    "Tour"
-   ],
-   "deg": 5
-  },
-  {
-   "id": "app.devtools.probe_quality",
-   "label": "probe_quality",
-   "file": "app/devtools/probe_quality.py",
-   "layer": "devtools",
-   "loc": 94,
-   "desc": "Пробник модели в Blender: время, треугольники, габарит, проверка крепления.",
-   "symbols": [
-    "run_inside_blender",
-    "main"
-   ],
-   "deg": 5
-  },
-  {
-   "id": "tests.test_core",
-   "label": "test_core",
-   "file": "tests/test_core.py",
-   "layer": "tests",
-   "loc": 202,
-   "desc": "Тесты: каталог, сессия, база, STL, протокол, воркер на поддельном bpy, проверка крепления.",
-   "symbols": [
-    "cat",
-    "test_catalog_loads",
-    "test_parse_and_check",
-    "test_engine_inputs",
-    "test_fit_check_and_text",
-    "test_session_flow",
-    "test_repository_roundtrip",
-    "test_stl",
-    "test_protocol_roundtrip",
-    "test_demo_engine_latest_wins",
-    "test_worker_with_fake_bpy"
-   ],
-   "deg": 11
-  },
-  {
    "id": "tests.fake_bpy.bpy",
    "label": "bpy",
    "file": "tests/fake_bpy/bpy.py",
@@ -449,16 +439,26 @@
    "deg": 1
   },
   {
-   "id": "main",
-   "label": "main.py",
-   "file": "main.py",
-   "layer": "entry",
-   "loc": 113,
-   "desc": "Точка входа: окно, режимы --geometry-worker / --demo-worker / --screenshot-tour.",
+   "id": "tests.test_core",
+   "label": "test_core",
+   "file": "tests/test_core.py",
+   "layer": "tests",
+   "loc": 202,
+   "desc": "Тесты: каталог, сессия, база, STL, протокол, воркер на поддельном bpy, проверка крепления.",
    "symbols": [
-    "main"
+    "cat",
+    "test_catalog_loads",
+    "test_parse_and_check",
+    "test_engine_inputs",
+    "test_fit_check_and_text",
+    "test_session_flow",
+    "test_repository_roundtrip",
+    "test_stl",
+    "test_protocol_roundtrip",
+    "test_demo_engine_latest_wins",
+    "test_worker_with_fake_bpy"
    ],
-   "deg": 9
+   "deg": 11
   },
   {
    "id": "params.json",
@@ -633,37 +633,181 @@
  ],
  "edges": [
   {
-   "source": "app.ui.theme",
+   "source": "main",
+   "target": "app.engine.fake_worker",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "main",
    "target": "app.paths",
    "kind": "imports",
    "why": "импорт"
   },
   {
-   "source": "app.ui.export_dialog",
-   "target": "app.core.mesh_io",
+   "source": "main",
+   "target": "app.ui.main_window",
    "kind": "imports",
    "why": "импорт"
   },
   {
-   "source": "app.ui.export_dialog",
-   "target": "app.export.slicer",
-   "kind": "imports",
-   "why": "импорт"
-  },
-  {
-   "source": "app.ui.export_dialog",
-   "target": "app.ui.icons",
-   "kind": "imports",
-   "why": "импорт"
-  },
-  {
-   "source": "app.ui.export_dialog",
+   "source": "main",
    "target": "app.ui.theme",
    "kind": "imports",
    "why": "импорт"
   },
   {
-   "source": "app.ui.export_dialog",
+   "source": "main",
+   "target": "app.engine.worker",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "main",
+   "target": "app.devtools.screenshot_tour",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.core.fit",
+   "target": "app.core.params",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.core.params",
+   "target": "app.paths",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.core.session",
+   "target": "app.core.params",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.core.settings",
+   "target": "app.paths",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.devtools.probe_quality",
+   "target": "app.core.fit",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.devtools.probe_quality",
+   "target": "app.core.params",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.devtools.probe_quality",
+   "target": "app.engine.worker",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.devtools.probe_quality",
+   "target": "app.engine.locate",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.devtools.screenshot_tour",
+   "target": "app.core.session",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.devtools.screenshot_tour",
+   "target": "app.ui.dialogs",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.devtools.screenshot_tour",
+   "target": "app.ui.widgets",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.devtools.screenshot_tour",
+   "target": "app.ui.export_dialog",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.engine.client",
+   "target": "app.engine.protocol",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.engine.client",
+   "target": "app.engine.locate",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.engine.fake_worker",
+   "target": "app.engine.protocol",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.engine.fake_worker",
+   "target": "app.engine.worker",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.engine.locate",
+   "target": "app.paths",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.engine.worker",
+   "target": "app.engine.protocol",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.ui.dialogs",
+   "target": "app.core.params",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.ui.dialogs",
+   "target": "app.core.repository",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.ui.dialogs",
+   "target": "app.paths",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.ui.dialogs",
+   "target": "app.ui.icons",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.ui.dialogs",
+   "target": "app.ui.measure_diagram",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.ui.dialogs",
    "target": "app.ui.widgets",
    "kind": "imports",
    "why": "импорт"
@@ -741,20 +885,38 @@
    "why": "импорт"
   },
   {
-   "source": "app.ui.params_panel",
-   "target": "app.core.params",
+   "source": "app.ui.export_dialog",
+   "target": "app.core.mesh_io",
    "kind": "imports",
    "why": "импорт"
   },
   {
-   "source": "app.ui.params_panel",
-   "target": "app.core.session",
+   "source": "app.ui.export_dialog",
+   "target": "app.export.slicer",
    "kind": "imports",
    "why": "импорт"
   },
   {
-   "source": "app.ui.params_panel",
+   "source": "app.ui.export_dialog",
+   "target": "app.ui.icons",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.ui.export_dialog",
+   "target": "app.ui.theme",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.ui.export_dialog",
    "target": "app.ui.widgets",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.ui.icons",
+   "target": "app.paths",
    "kind": "imports",
    "why": "импорт"
   },
@@ -831,54 +993,6 @@
    "why": "импорт"
   },
   {
-   "source": "app.ui.start_screen",
-   "target": "app.ui.icons",
-   "kind": "imports",
-   "why": "импорт"
-  },
-  {
-   "source": "app.ui.start_screen",
-   "target": "app.ui.widgets",
-   "kind": "imports",
-   "why": "импорт"
-  },
-  {
-   "source": "app.ui.viewport",
-   "target": "app.ui.icons",
-   "kind": "imports",
-   "why": "импорт"
-  },
-  {
-   "source": "app.ui.viewport",
-   "target": "app.ui.theme",
-   "kind": "imports",
-   "why": "импорт"
-  },
-  {
-   "source": "app.ui.viewport",
-   "target": "app.ui.widgets",
-   "kind": "imports",
-   "why": "импорт"
-  },
-  {
-   "source": "app.ui.widgets",
-   "target": "app.ui.icons",
-   "kind": "imports",
-   "why": "импорт"
-  },
-  {
-   "source": "app.ui.widgets",
-   "target": "app.ui.theme",
-   "kind": "imports",
-   "why": "импорт"
-  },
-  {
-   "source": "app.ui.icons",
-   "target": "app.paths",
-   "kind": "imports",
-   "why": "импорт"
-  },
-  {
    "source": "app.ui.measure_diagram",
    "target": "app.core.params",
    "kind": "imports",
@@ -897,146 +1011,68 @@
    "why": "импорт"
   },
   {
-   "source": "app.ui.dialogs",
+   "source": "app.ui.params_panel",
    "target": "app.core.params",
    "kind": "imports",
    "why": "импорт"
   },
   {
-   "source": "app.ui.dialogs",
-   "target": "app.core.repository",
-   "kind": "imports",
-   "why": "импорт"
-  },
-  {
-   "source": "app.ui.dialogs",
-   "target": "app.paths",
-   "kind": "imports",
-   "why": "импорт"
-  },
-  {
-   "source": "app.ui.dialogs",
-   "target": "app.ui.icons",
-   "kind": "imports",
-   "why": "импорт"
-  },
-  {
-   "source": "app.ui.dialogs",
-   "target": "app.ui.measure_diagram",
-   "kind": "imports",
-   "why": "импорт"
-  },
-  {
-   "source": "app.ui.dialogs",
-   "target": "app.ui.widgets",
-   "kind": "imports",
-   "why": "импорт"
-  },
-  {
-   "source": "app.engine.worker",
-   "target": "app.engine.protocol",
-   "kind": "imports",
-   "why": "импорт"
-  },
-  {
-   "source": "app.engine.client",
-   "target": "app.engine.protocol",
-   "kind": "imports",
-   "why": "импорт"
-  },
-  {
-   "source": "app.engine.client",
-   "target": "app.engine.locate",
-   "kind": "imports",
-   "why": "импорт"
-  },
-  {
-   "source": "app.engine.locate",
-   "target": "app.paths",
-   "kind": "imports",
-   "why": "импорт"
-  },
-  {
-   "source": "app.engine.fake_worker",
-   "target": "app.engine.protocol",
-   "kind": "imports",
-   "why": "импорт"
-  },
-  {
-   "source": "app.engine.fake_worker",
-   "target": "app.engine.worker",
-   "kind": "imports",
-   "why": "импорт"
-  },
-  {
-   "source": "app.core.params",
-   "target": "app.paths",
-   "kind": "imports",
-   "why": "импорт"
-  },
-  {
-   "source": "app.core.fit",
-   "target": "app.core.params",
-   "kind": "imports",
-   "why": "импорт"
-  },
-  {
-   "source": "app.core.settings",
-   "target": "app.paths",
-   "kind": "imports",
-   "why": "импорт"
-  },
-  {
-   "source": "app.core.session",
-   "target": "app.core.params",
-   "kind": "imports",
-   "why": "импорт"
-  },
-  {
-   "source": "app.devtools.screenshot_tour",
+   "source": "app.ui.params_panel",
    "target": "app.core.session",
    "kind": "imports",
    "why": "импорт"
   },
   {
-   "source": "app.devtools.screenshot_tour",
-   "target": "app.ui.dialogs",
-   "kind": "imports",
-   "why": "импорт"
-  },
-  {
-   "source": "app.devtools.screenshot_tour",
+   "source": "app.ui.params_panel",
    "target": "app.ui.widgets",
    "kind": "imports",
    "why": "импорт"
   },
   {
-   "source": "app.devtools.screenshot_tour",
-   "target": "app.ui.export_dialog",
+   "source": "app.ui.start_screen",
+   "target": "app.ui.icons",
    "kind": "imports",
    "why": "импорт"
   },
   {
-   "source": "app.devtools.probe_quality",
-   "target": "app.core.fit",
+   "source": "app.ui.start_screen",
+   "target": "app.ui.widgets",
    "kind": "imports",
    "why": "импорт"
   },
   {
-   "source": "app.devtools.probe_quality",
-   "target": "app.core.params",
+   "source": "app.ui.theme",
+   "target": "app.paths",
    "kind": "imports",
    "why": "импорт"
   },
   {
-   "source": "app.devtools.probe_quality",
-   "target": "app.engine.worker",
+   "source": "app.ui.viewport",
+   "target": "app.ui.icons",
    "kind": "imports",
    "why": "импорт"
   },
   {
-   "source": "app.devtools.probe_quality",
-   "target": "app.engine.locate",
+   "source": "app.ui.viewport",
+   "target": "app.ui.theme",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.ui.viewport",
+   "target": "app.ui.widgets",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.ui.widgets",
+   "target": "app.ui.icons",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.ui.widgets",
+   "target": "app.ui.theme",
    "kind": "imports",
    "why": "импорт"
   },
@@ -1097,42 +1133,6 @@
   {
    "source": "tests.test_core",
    "target": "app.engine.client",
-   "kind": "imports",
-   "why": "импорт"
-  },
-  {
-   "source": "main",
-   "target": "app.engine.fake_worker",
-   "kind": "imports",
-   "why": "импорт"
-  },
-  {
-   "source": "main",
-   "target": "app.paths",
-   "kind": "imports",
-   "why": "импорт"
-  },
-  {
-   "source": "main",
-   "target": "app.ui.main_window",
-   "kind": "imports",
-   "why": "импорт"
-  },
-  {
-   "source": "main",
-   "target": "app.ui.theme",
-   "kind": "imports",
-   "why": "импорт"
-  },
-  {
-   "source": "main",
-   "target": "app.engine.worker",
-   "kind": "imports",
-   "why": "импорт"
-  },
-  {
-   "source": "main",
-   "target": "app.devtools.screenshot_tour",
    "kind": "imports",
    "why": "импорт"
   },
