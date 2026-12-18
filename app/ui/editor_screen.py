@@ -198,7 +198,7 @@ class EditorScreen(QWidget):
                                    (data["meta"].get("parts") or {}).get("shell_tris"))
             self._last_fit = data["meta"].get("fit")
             fit_text = describe_fit(self._last_fit)
-            self.panel.set_fit(fit_headline(self._last_fit), fit_text)
+            self.panel.set_fit(fit_headline(self._last_fit), describe_fit(self._last_fit, with_head=False))
             self.viewport.set_xray(bool(fit_text))
             if not fit_text:
                 self.viewport.clear_section()

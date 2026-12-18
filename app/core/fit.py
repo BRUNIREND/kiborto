@@ -26,18 +26,22 @@ def nearest_levels(frac: float) -> str:
     return ""
 
 
-def describe(fit: Optional[dict]) -> str:
-    """Пустая строка — всё помещается (или проверка не выполнялась)."""
+def describe(fit: Optional[dict], with_head: bool = True) -> str:
+    """Пустая строка — всё помещается (или проверка не выполнялась).
+
+    with_head=False — без вступления «Крепление не помещается…»: для плашки, где оно уже в заголовке.
+    """
     if not fit or fit.get("ok", True):
         return ""
     if fit.get("outside"):
         z0, z1 = fit.get("mount_z_mm", [0, 0])
-        return (f"Крепление выходит за край оболочки: оболочка заканчивается на высоте "
+        head = "Крепление выходит за край оболочки: о" if with_head else "О"
+        return (f"{head}болочка заканчивается на высоте "
                 f"{fmt(fit.get('shell_top_mm', 0))} мм, а крепление занимает {fmt(z0)}–{fmt(z1)} мм. "
                 "Опустите крепление или увеличьте длину штанги и отступы.")
     span = (f"{fmt(fit['z_from_mm'])}–{fmt(fit['z_to_mm'])} мм"
             if fit.get("z_from_mm") != fit.get("z_to_mm") else f"{fmt(fit['z_mm'])} мм")
-    text = (f"Крепление не помещается в оболочку: на высоте {span} не хватает "
+    text = (f"{'Крепление не помещается в оболочку: на' if with_head else 'На'} высоте {span} не хватает "
             f"{fmt(fit['lack_mm'])} мм (с учётом стенки и монтажного зазора {fmt(fit.get('gap_mm', 1))} мм).")
     if fit.get("min_girth_mm"):
         where = nearest_levels(float(fit.get("frac", 0.0)))

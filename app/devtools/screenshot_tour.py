@@ -173,7 +173,7 @@ class Tour(QObject):
     def wait_model(self):
         vp = self.w.editor.viewport
         ed = self.w.editor
-        settled = vp.has_model() and not vp.status.isVisible() and not ed._refine.isActive()
+        settled = vp.has_model() and not vp.is_busy() and not ed._refine.isActive()
         if settled or self._wait_left <= 0:
             if self._wait_left <= 0:
                 log.warning("Модель не дождались — снимок как есть")

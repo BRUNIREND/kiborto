@@ -1,6 +1,6 @@
 {
  "meta": {
-  "commit": "e327db1",
+  "commit": "1c3030c",
   "branch": "feature/blender-engine-ui",
   "date": "2026-12-18",
   "missing": []
@@ -35,7 +35,7 @@
    "label": "fit",
    "file": "app/core/fit.py",
    "layer": "core",
-   "loc": 69,
+   "loc": 73,
    "desc": "Текст для врача по проверке «крепление помещается».",
    "symbols": [
     "nearest_levels",
@@ -389,7 +389,7 @@
    "label": "viewport",
    "file": "app/ui/viewport.py",
    "layer": "ui",
-   "loc": 410,
+   "loc": 416,
    "desc": "3D на PyVista/VTK: оболочка и крепление, легенда, индикатор расчёта, подсветка проблемного сечения.",
    "symbols": [
     "ViewportCard"
