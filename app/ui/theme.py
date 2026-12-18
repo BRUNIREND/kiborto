@@ -138,12 +138,10 @@ QPushButton#WarnAction:hover {{ background: white; }}
 #NumberField QLineEdit[default="true"] {{ color: {DEFAULT_VALUE}; }}
 #NumberUnit {{ color: {MUTED}; font-size: 12px; padding-right: 12px; }}
 
-#CalcStatus {{ background: rgba(250,251,255,235); border: 1px solid {LINE}; border-radius: 15px; }}
 #CalcStatusText {{ font-size: 13px; font-weight: 700; color: {MUTED}; }}
 #CalcStatusText[kind="busy"] {{ color: {ACCENT}; }}
 #CalcStatusText[kind="ready"] {{ color: {SUCCESS}; }}
 #CalcStatusText[kind="error"] {{ color: {ERROR}; }}
-#Legend {{ background: rgba(250,251,255,235); border: 1px solid {LINE}; border-radius: 14px; }}
 #LegendText {{ font-size: 12px; color: {TEXT}; }}
 #UnconfirmedTag {{ background: {ACCENT_SOFT}; color: {DEFAULT_VALUE}; border-radius: 6px; padding: 1px 6px; font-size: 11px; }}
 #ParamHelp {{ color: {MUTED}; font-size: 12px; }}
