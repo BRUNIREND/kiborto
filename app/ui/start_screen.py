@@ -17,6 +17,8 @@ class StartCard(QFrame):
         super().__init__(parent)
         self.setObjectName("StartCard")
         self.setCursor(Qt.PointingHandCursor)
+        self.setFocusPolicy(Qt.StrongFocus)          # v2: доступно с клавиатуры (Tab, Enter/пробел)
+        self.setAccessibleName(title)
         self.setFixedSize(248, 248)
         add_shadow(self, blur=40, dy=10, alpha=26)
         lay = QVBoxLayout(self)
@@ -30,6 +32,12 @@ class StartCard(QFrame):
         text.setAlignment(Qt.AlignCenter)
         text.setMinimumHeight(44)
         lay.addWidget(text)
+
+    def keyPressEvent(self, ev):
+        if ev.key() in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space):
+            self.clicked.emit()
+            return
+        super().keyPressEvent(ev)
 
     def mouseReleaseEvent(self, ev):
         if ev.button() == Qt.LeftButton and self.rect().contains(ev.position().toPoint()):

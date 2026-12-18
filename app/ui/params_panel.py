@@ -5,23 +5,35 @@ from __future__ import annotations
 from typing import Dict
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QScrollArea, QToolButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QScrollArea, QToolButton, QVBoxLayout, QWidget
 
-from app.core.params import ParamCatalog
+from app.core.params import ParamCatalog, fmt
 from app.core.session import ProjectSession
-from app.ui.widgets import Card, NumberField, Toggle, button, label, separator, set_prop
+from app.ui import icons
+from app.ui.palette import C
+from app.ui.widgets import Card, FitBanner, NumberField, Toggle, button, label, separator, set_prop
 
 
 class ParamRow:
-    def __init__(self, grid: QGridLayout, row: int, pid: str, text: str, unit: str, panel: "ParamsPanel"):
+    def __init__(self, grid: QGridLayout, row: int, pid: str, text: str, unit: str, panel: "ParamsPanel",
+                 lo: float = 0.0, hi: float = 0.0):
         self.pid = pid
         self.title = label(text, "ParamLabel", wrap=True)
-        self.sub = label("По умолчанию", "ParamSub")
+        # v2: под названием — допустимый диапазон и пометка «не подтверждено» словами, а не только серым цветом
+        self.range = label(f"{fmt(lo)}–{fmt(hi)} {unit}" if hi > lo else "", "ParamHelp")
+        self.sub = label("не подтверждено", "UnconfirmedTag")
+        self.sub.setToolTip("Значение по умолчанию. Подтвердите его (Enter в поле) или введите своё")
+        meta = QHBoxLayout()
+        meta.setSpacing(6)
+        meta.setContentsMargins(0, 2, 0, 0)
+        meta.addWidget(self.range)
+        meta.addWidget(self.sub)
+        meta.addStretch(1)
         box = QVBoxLayout()
         box.setSpacing(0)
         box.setContentsMargins(0, 0, 0, 0)
         box.addWidget(self.title)
-        box.addWidget(self.sub)
+        box.addLayout(meta)
         holder = QWidget()
         holder.setLayout(box)
         self.field = NumberField(unit)
@@ -30,7 +42,18 @@ class ParamRow:
         self.help.setText("?")
         self.help.setCursor(Qt.PointingHandCursor)
         self.help.setToolTip("Как выполнить замер")
-        self.error = label("", "ParamError", wrap=True)
+        self.help.setAccessibleName(f"Как измерить: {text}")
+        self.field.edit.setAccessibleName(text)
+        # v2: ошибка — иконка + текст под полем, а не только красная рамка
+        self.error = QWidget()
+        el = QHBoxLayout(self.error)
+        el.setContentsMargins(0, 2, 0, 2)
+        el.setSpacing(6)
+        ic = QLabel()
+        ic.setPixmap(icons.render(icons._stroke(icons.ALERT, 14, C.ERROR, 2.0), 14, 14))
+        el.addWidget(ic, 0, Qt.AlignTop)
+        self.error_text = label("", "ParamError", wrap=True)
+        el.addWidget(self.error_text, 1)
         self.error.hide()
         self._visible = True
         grid.addWidget(holder, row * 2, 0)
@@ -47,7 +70,7 @@ class ParamRow:
         self._visible = on
         for w in (self.holder, self.field, self.help):
             w.setVisible(on)
-        self.error.setVisible(on and bool(self.error.text()))
+        self.error.setVisible(on and bool(self.error_text.text()))
 
 
 class ParamsPanel(Card):
@@ -57,6 +80,7 @@ class ParamsPanel(Card):
     saveRequested = Signal()
     exportRequested = Signal()
     advancedToggled = Signal(bool)
+    showFitRequested = Signal()
 
     def __init__(self, catalog: ParamCatalog, parent=None, advanced: bool = False):
         super().__init__(parent)
@@ -79,6 +103,7 @@ class ParamsPanel(Card):
         self.adv_label = label("Расширенный", "MutedSmall")
         self.adv_toggle = Toggle()
         self.adv_toggle.setToolTip("Показать дополнительные параметры оболочки и крепления")
+        self.adv_toggle.setAccessibleName("Расширенный режим")
         self.adv_toggle.setChecked(advanced)
         self.adv_toggle.toggled.connect(self._on_advanced)
         head.addWidget(self.adv_label)
@@ -96,7 +121,7 @@ class ParamsPanel(Card):
         self.rows: Dict[str, ParamRow] = {}
         row = 0
         for p in catalog.basic():
-            self.rows[p.id] = ParamRow(grid, row, p.id, p.label, p.unit, self)
+            self.rows[p.id] = ParamRow(grid, row, p.id, p.label, p.unit, self, p.min, p.max)
             grid.setRowMinimumHeight(row * 2, 50)
             grid.setRowMinimumHeight(row * 2 + 1, 10)      # зазор между параметрами / место для ошибки
             row += 1
@@ -107,7 +132,7 @@ class ParamsPanel(Card):
         row += 1
         self._adv_rows = []
         for p in catalog.advanced():
-            self.rows[p.id] = ParamRow(grid, row, p.id, p.label, p.unit, self)
+            self.rows[p.id] = ParamRow(grid, row, p.id, p.label, p.unit, self, p.min, p.max)
             self._adv_rows.append((self.rows[p.id], row))
             row += 1
         self._grid = grid
@@ -120,17 +145,19 @@ class ParamsPanel(Card):
         root.addWidget(scroll, 1)
 
         root.addSpacing(6)
-        self.fit = label("", "FitWarning", wrap=True)
-        self.fit.hide()
+        self.fit = FitBanner()
+        self.fit.showRequested.connect(self.showFitRequested)
         root.addWidget(self.fit)
         root.addSpacing(6)
         root.addWidget(separator())
         root.addSpacing(6)
-        root.addWidget(label("Серым показаны значения по умолчанию — подтвердите или введите свои",
+        root.addWidget(label("«Не подтверждено» — значение по умолчанию: подтвердите его или введите своё",
                              "MutedSmall", wrap=True))
         root.addSpacing(12)
         self.save_btn = button("Сохранить проект", "Outline", self.saveRequested.emit)
+        self.save_btn.setToolTip("Сохранить проект (Ctrl+S)")
         self.export_btn = button("Выгрузить G-code", "Dark", self.exportRequested.emit)
+        self.export_btn.setToolTip("Выгрузить для печати (Ctrl+E)")
         root.addWidget(self.save_btn)
         root.addSpacing(8)
         root.addWidget(self.export_btn)
@@ -152,9 +179,9 @@ class ParamsPanel(Card):
         if not self.adv_toggle.isChecked():
             self.adv_toggle.setChecked(True)
 
-    def set_fit(self, text: str) -> None:
-        self.fit.setText(text)
-        self.fit.setVisible(bool(text))
+    def set_fit(self, title: str, text: str = "") -> None:
+        """Пустой title — всё помещается, плашка скрыта."""
+        self.fit.set_fit(title, text)
 
     def load(self, session: ProjectSession) -> None:
         self.patient.setText(session.patient_name)
@@ -168,7 +195,7 @@ class ParamsPanel(Card):
                 row.field.set_text(st.text)
             row.field.set_state(default=not st.confirmed, error=bool(st.error))
             row.sub.setVisible(not st.confirmed)
-            row.error.setText(st.error or "")
+            row.error_text.setText(st.error or "")
             row.error.setVisible(row._visible and bool(st.error))
             if st.error and not row._visible:
                 self.show_advanced()

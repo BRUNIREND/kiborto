@@ -15,7 +15,7 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QStackedWidget, QVBoxLayout, 
 
 from app.ui import icons
 from app.ui.theme import C
-from app.ui.widgets import Card, Spinner, button, icon_button, label, set_prop
+from app.ui.widgets import Card, Spinner, button, fade_in, icon_button, label, set_prop
 
 log = logging.getLogger("viewport")
 
@@ -56,15 +56,21 @@ class ViewportCard(Card):
         self.demo_badge = label("Демо-режим: модель без Blender", "DemoBadge")
         self.demo_badge.hide()
         head.addWidget(self.demo_badge)
+        # v2: индикатор расчёта — всегда виден, пока есть модель: черновой вид → уточняю → готово
         self.status = QWidget()
+        self.status.setObjectName("CalcStatus")
+        self.status.setAttribute(Qt.WA_StyledBackground, True)
         st = QHBoxLayout(self.status)
-        st.setContentsMargins(0, 0, 0, 0)
+        st.setContentsMargins(10, 4, 12, 4)
         st.setSpacing(6)
         self.spinner = Spinner()
-        self.status_text = label("", "StatusPill")
+        self.status_icon = QLabel()
+        self.status_text = label("", "CalcStatusText")
         st.addWidget(self.spinner)
+        st.addWidget(self.status_icon)
         st.addWidget(self.status_text)
         self.status.hide()
+        self._quality = None
         head.addWidget(self.status)
         root.addLayout(head)
 
@@ -92,7 +98,24 @@ class ViewportCard(Card):
         foot.addWidget(label("Левая кнопка мыши — повернуть, колесо — приблизить, Shift + левая кнопка — сдвинуть",
                              "MutedSmall"))
         foot.addStretch(1)
+        # v2: легенда — оболочка и крепление подписаны, а не только раскрашены
+        self.legend = QWidget()
+        self.legend.setObjectName("Legend")
+        self.legend.setAttribute(Qt.WA_StyledBackground, True)
+        lg = QHBoxLayout(self.legend)
+        lg.setContentsMargins(10, 3, 12, 3)
+        lg.setSpacing(6)
+        for name, color in (("Оболочка", C.MODEL), ("Крепление", C.MOUNT)):
+            dot = QLabel()
+            dot.setPixmap(icons.render(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">'
+                                       f'<circle cx="5" cy="5" r="5" fill="{color}"/></svg>', 10, 10))
+            lg.addWidget(dot)
+            lg.addWidget(label(name, "LegendText"))
+            lg.addSpacing(6)
+        self.legend.hide()
+        foot.addWidget(self.legend)
         root.addLayout(foot)
+        self._section_actor = None
 
         # страница с сообщением (нет модели / ошибка / модуль не найден)
         self.message_page = QWidget()
@@ -220,6 +243,7 @@ class ViewportCard(Card):
                 self._mount_actor.SetVisibility(True)
         elif self._mount_actor is not None:
             self._mount_actor.SetVisibility(False)
+        self.legend.setVisible(n < len(triangles))
         self._update_floor()
         self._update_shadow()
         self.stack.setCurrentWidget(self.plotter.interactor)
@@ -238,6 +262,35 @@ class ViewportCard(Card):
             prop.SetOpacity(target)
             if self.plotter is not None:
                 self.plotter.render()
+
+    def show_section(self, z_from_m: float, z_to_m: float) -> None:
+        """«Показать место»: подсветить полосу высот, где крепление упирается, и навести на неё камеру."""
+        if self.plotter is None or self._mesh is None:
+            return
+        b = self._mesh.bounds
+        pad = 0.15 * max(b[1] - b[0], b[3] - b[2])
+        z0, z1 = min(z_from_m, z_to_m) - 0.003, max(z_from_m, z_to_m) + 0.003
+        slab = pv.Box(bounds=(b[0] - pad, b[1] + pad, b[2] - pad, b[3] + pad, z0, z1))
+        self.clear_section(render=False)
+        self._section_actor = self.plotter.add_mesh(
+            slab, color=C.WARNING_BORDER, opacity=0.28, lighting=False, pickable=False, reset_camera=False)
+        self.set_xray(True)
+        center = np.array([(b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (z0 + z1) / 2])
+        radius = 0.5 * float(np.hypot(b[1] - b[0] + 2 * pad, b[3] - b[2] + 2 * pad))
+        direction = np.array([0.55, -1.0, 0.45])
+        direction /= np.linalg.norm(direction)
+        cam = self.plotter.camera
+        dist = radius / np.sin(np.radians(cam.view_angle or 30.0) / 2) * 1.25
+        cam.focal_point = tuple(center)
+        cam.position = tuple(center + direction * dist)
+        cam.up = (0.0, 0.0, 1.0)
+        self.plotter.renderer.ResetCameraClippingRange()
+        self.plotter.render()
+
+    def clear_section(self, render: bool = True) -> None:
+        if self._section_actor is not None and self.plotter is not None:
+            self.plotter.remove_actor(self._section_actor, render=render)
+        self._section_actor = None
 
     @staticmethod
     def _poly(vertices, triangles):
@@ -288,20 +341,43 @@ class ViewportCard(Card):
 
     # ── состояние ─────────────────────────────────────────────────────
     def set_busy(self, text: Optional[str]) -> None:
-        """text=None — скрыть индикатор."""
+        """text — идёт расчёт («Обновляю модель…»); None — расчёт закончился, показать качество модели."""
         if text:
-            set_prop(self.status_text, "kind", "busy")
-            self.status_text.setText(text)
-            self.spinner.show()
-            self.status.show()
+            self._set_status("busy", text)
+        elif self._quality:
+            self.set_quality(self._quality)
         else:
             self.status.hide()
 
-    def set_status_error(self, text: str) -> None:
-        set_prop(self.status_text, "kind", "error")
+    def set_quality(self, quality: str) -> None:
+        """Что сейчас на экране: preview — черновой вид, final — точная модель."""
+        self._quality = quality
+        if quality == "preview":
+            self._set_status("draft", "Черновой вид")
+            self.status.setToolTip("Модель построена быстро, без мелких деталей. Точная появится через секунду "
+                                   "после последней правки; выгрузка всегда идёт в полном качестве")
+        else:
+            self._set_status("ready", "Готово")
+            self.status.setToolTip("На экране точная модель")
+
+    def _set_status(self, kind: str, text: str) -> None:
+        was = self.status.isVisible() and self.status_text.property("kind") == kind
+        set_prop(self.status_text, "kind", kind)
         self.status_text.setText(text)
-        self.spinner.hide()
-        self.status.show()
+        self.spinner.setVisible(kind == "busy")
+        body, color = {"draft": (icons.DRAFT, C.MUTED), "ready": (icons.CHECK, C.SUCCESS),
+                       "error": (icons.ALERT, C.ERROR)}.get(kind, (None, None))
+        if body:
+            self.status_icon.setPixmap(icons.render(icons._stroke(body, 14, color, 2.0), 14, 14))
+        self.status_icon.setVisible(bool(body))
+        if not self.status.isVisible():
+            self.status.show()
+            fade_in(self.status, 150)
+        elif not was and kind == "ready":
+            fade_in(self.status, 150)
+
+    def set_status_error(self, text: str) -> None:
+        self._set_status("error", text)
 
     def set_demo(self, on: bool) -> None:
         self.demo_badge.setVisible(on)
