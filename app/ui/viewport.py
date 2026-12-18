@@ -11,11 +11,11 @@ from typing import Optional
 
 import numpy as np
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QStackedWidget, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QStackedWidget, QVBoxLayout, QWidget
 
 from app.ui import icons
 from app.ui.theme import C
-from app.ui.widgets import Card, Spinner, button, fade_in, icon_button, label, set_prop
+from app.ui.widgets import Card, Pill, Spinner, button, fade_in, icon_button, label, set_prop
 
 log = logging.getLogger("viewport")
 
@@ -57,9 +57,8 @@ class ViewportCard(Card):
         self.demo_badge.hide()
         head.addWidget(self.demo_badge)
         # v2: индикатор расчёта — всегда виден, пока есть модель: черновой вид → уточняю → готово
-        self.status = QFrame()                       # QFrame — чтобы QSS скруглил углы
+        self.status = Pill()
         self.status.setObjectName("CalcStatus")
-        self.status.setAttribute(Qt.WA_StyledBackground, True)
         st = QHBoxLayout(self.status)
         st.setContentsMargins(10, 4, 12, 4)
         st.setSpacing(6)
@@ -99,9 +98,8 @@ class ViewportCard(Card):
                              "MutedSmall"))
         foot.addStretch(1)
         # v2: легенда — оболочка и крепление подписаны, а не только раскрашены
-        self.legend = QFrame()
+        self.legend = Pill()
         self.legend.setObjectName("Legend")
-        self.legend.setAttribute(Qt.WA_StyledBackground, True)
         lg = QHBoxLayout(self.legend)
         lg.setContentsMargins(10, 3, 12, 3)
         lg.setSpacing(6)
@@ -267,18 +265,23 @@ class ViewportCard(Card):
         """«Показать место»: подсветить полосу высот, где крепление упирается, и навести на неё камеру."""
         if self.plotter is None or self._mesh is None:
             return
-        # полоса — вокруг крепления (если оно есть), а не во всю ширину оболочки
-        visible_mount = self._mount is not None and self._mount_actor is not None and self._mount_actor.GetVisibility()
-        b = self._mount.bounds if visible_mount else self._mesh.bounds
-        pad = 0.025 if visible_mount else 0.1 * max(b[1] - b[0], b[3] - b[2])
+        # полупрозрачное кольцо-полоса вокруг сечения оболочки на этих высотах
         z0, z1 = min(z_from_m, z_to_m) - 0.003, max(z_from_m, z_to_m) + 0.003
-        slab = pv.Box(bounds=(b[0] - pad, b[1] + pad, b[2] - pad, b[3] + pad, z0, z1))
+        pts = np.asarray(self._mesh.points)
+        band = pts[(pts[:, 2] >= z0) & (pts[:, 2] <= z1)]
+        if len(band) == 0:
+            band = pts
+        cx, cy = band[:, 0].mean(), band[:, 1].mean()
+        r = float(np.hypot(band[:, 0] - cx, band[:, 1] - cy).max()) + 0.006
+        slab = pv.Cylinder(center=(cx, cy, (z0 + z1) / 2), direction=(0, 0, 1), radius=r,
+                           height=max(z1 - z0, 0.004), resolution=72, capping=False)
+        b = (cx - r, cx + r, cy - r, cy + r)
         self.clear_section(render=False)
         self._section_actor = self.plotter.add_mesh(
-            slab, color=C.WARNING_BORDER, opacity=0.28, lighting=False, pickable=False, reset_camera=False)
+            slab, color=C.WARNING_BORDER, opacity=0.45, lighting=False, pickable=False, reset_camera=False)
         self.set_xray(True)
-        center = np.array([(b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (z0 + z1) / 2])
-        radius = 0.5 * float(np.hypot(b[1] - b[0] + 2 * pad, b[3] - b[2] + 2 * pad))
+        center = np.array([cx, cy, (z0 + z1) / 2])
+        radius = max(r, 0.5 * (z1 - z0)) * 1.6
         direction = np.array([0.55, -1.0, 0.45])
         direction /= np.linalg.norm(direction)
         cam = self.plotter.camera

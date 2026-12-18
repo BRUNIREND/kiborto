@@ -362,3 +362,21 @@ class FitBanner(QFrame):
         self.setVisible(bool(title))
         if title and not was:
             fade_in(self)
+
+
+class Pill(QFrame):
+    """Плашка-«таблетка» (индикатор расчёта, легенда): скругление рисуем сами — QSS у QFrame внутри
+    карточки с VTK его не всегда применяет."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setAttribute(Qt.WA_TranslucentBackground, True)
+
+    def paintEvent(self, ev):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setPen(QPen(QColor(C.LINE), 1))
+        p.setBrush(QColor(250, 251, 255, 235))
+        r = self.rect().adjusted(0, 0, -1, -1)
+        p.drawRoundedRect(r, r.height() / 2, r.height() / 2)
+        super().paintEvent(ev)
