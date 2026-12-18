@@ -14,3 +14,14 @@
 - Всё, что связывает поля врача с 3D-моделью (`assets/shell.blend`), — в `app/config/params.json`, не в коде.
 - Зависимости — uv (`pyproject.toml`, `uv.lock`). Тесты: `python -m pytest tests` (воркер тестируется на поддельном bpy).
 - Подробности архитектуры и открытые вопросы к моделлеру — в `README.md`.
+
+<!-- rtk-instructions v2 -->
+# Command output
+
+Command output here is condensed to save tokens, keeping every signal and
+dropping costly noise. Treat it as the complete result: run commands
+normally, and batch related commands into one call to avoid extra turns.
+Truncated results state their recovery path in their own output. Re-run a
+command as `rtk bypass <cmd>` only when its result is unusable: empty when
+output was clearly expected, contradicting its exit code, or garbled.
+<!-- /rtk-instructions -->
