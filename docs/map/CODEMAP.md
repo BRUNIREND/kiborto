@@ -1,6 +1,6 @@
 # CODEMAP — Kiborto
 
-Сгенерировано `scripts/dev/build_map.py` — ветка `feature/blender-engine-ui`, коммит `6aa55b1`, 2026-12-18. 29 модулей, 4833 строк. Не править руками: поправь код или `scripts/dev/map_extras.json` и перезапусти.
+Сгенерировано `scripts/dev/build_map.py` — ветка `feature/blender-engine-ui`, коммит `e327db1`, 2026-12-18. 31 модулей, 5148 строк. Не править руками: поправь код или `scripts/dev/map_extras.json` и перезапусти.
 
 Окно (PySide6) и расчёт формы — разные процессы: `engine/client` запускает `engine/worker` (в сборке это тот же `main.py --geometry-worker`) и обменивается кадрами через stdin/stdout. Воркер открывает `assets/shell.blend` и отдаёт треугольники и результат проверки крепления. Поля врача, входы модели и проверка крепления описаны в `app/config/params.json`.
 
@@ -17,27 +17,27 @@
 
 ## Интерфейс
 
-### `app/ui/dialogs.py` — 251 стр.
+### `app/ui/dialogs.py` — 252 стр.
 Модальные окна: новый/открыть проект, подсказка замера, обучение, настройки.
-- class `NewProjectDialog` :23  
+- class `NewProjectDialog` :24  
   методы: __init__, _error, _create, values
-- class `OpenProjectDialog` :66  
+- class `OpenProjectDialog` :67  
   методы: __init__, _reload, _update_status, selected
-- class `HintDialog` :140  
+- class `HintDialog` :141  
   методы: __init__
-- class `GuideDialog` :168 — Короткая инструкция по работе с программой.  
+- class `GuideDialog` :169 — Короткая инструкция по работе с программой.  
   методы: __init__
-- class `SettingsDialog` :209 — Технические настройки: путь к Blender, слайсер, где лежат данные.  
+- class `SettingsDialog` :210 — Технические настройки: путь к Blender, слайсер, где лежат данные.  
   методы: __init__, _path_row
-- импортирует: core.params, core.repository, paths, ui.icons, ui.measure_diagram, ui.widgets
+- импортирует: core.params, core.repository, paths, ui.icons, ui.measure_diagram, ui.palette, ui.widgets
 - импортируют: devtools.screenshot_tour, ui.editor_screen, ui.main_window
 
-### `app/ui/editor_screen.py` — 292 стр.
+### `app/ui/editor_screen.py` — 312 стр.
 Редактор: панель параметров + 3D. Превью сразу, полное качество через 0,9 с, проверка крепления, выгрузка.
-- class `TopBar` :30  
+- class `TopBar` :31  
   методы: __init__
-- class `EditorScreen` :55  
-  методы: __init__, _save_advanced, open_session, _on_edit, _on_commit, show_hint, _request_model, _request_refine, on_engine_event, engine_replaced, show_engine_unavailable, _restart_engine, save, export
+- class `EditorScreen` :56  
+  методы: __init__, _save_advanced, open_session, _on_edit, _on_commit, show_hint, _request_model, _request_refine, on_engine_event, show_fit_problem, engine_replaced, show_engine_unavailable, _restart_engine, save, export
 - импортирует: core.settings, core.fit, core.params, core.repository, core.session, engine.client, ui.icons, ui.dialogs, ui.export_dialog, ui.params_panel, ui.viewport, ui.widgets
 - импортируют: ui.main_window
 
@@ -51,14 +51,14 @@
 - импортирует: core.mesh_io, export.slicer, ui.icons, ui.theme, ui.widgets
 - импортируют: devtools.screenshot_tour, ui.editor_screen
 
-### `app/ui/icons.py` — 115 стр.
+### `app/ui/icons.py` — 118 стр.
 SVG-иконки и логотип.
 - `_stroke()` :64
-- `render()` :87
-- `asset_or_svg()` :99 — Иллюстрация от дизайнера из assets/ui/<name>.png|svg или встроенная заглушка.
-- `icon()` :114
+- `render()` :90
+- `asset_or_svg()` :102 — Иллюстрация от дизайнера из assets/ui/<name>.png|svg или встроенная заглушка.
+- `icon()` :117
 - импортирует: paths
-- импортируют: ui.dialogs, ui.editor_screen, ui.export_dialog, ui.main_window, ui.start_screen, ui.viewport, ui.widgets
+- импортируют: ui.dialogs, ui.editor_screen, ui.export_dialog, ui.main_window, ui.params_panel, ui.start_screen, ui.viewport, ui.widgets
 
 ### `app/ui/main_window.py` — 185 стр.
 Главное окно: стартовый экран ↔ редактор; поднимает модуль расчёта и базу.
@@ -77,43 +77,48 @@ SVG-иконки и логотип.
 - импортирует: core.params, paths, ui.theme
 - импортируют: ui.dialogs
 
-### `app/ui/params_panel.py` — 177 стр.
-Поля параметров, переключатель «Расширенный», жёлтая плашка проверки крепления.
-- class `ParamRow` :15  
+### `app/ui/palette.py` — 83 стр.
+Палитра по ролям без Qt (редизайн v2) и пары для проверки контраста WCAG.
+- class `C` :13 — Палитра, снята с макетов.
+- `contrast()` :75 — Контраст по WCAG для двух цветов #RRGGBB.
+- импортируют: ui.dialogs, ui.params_panel, ui.theme, tests.test_contrast
+
+### `app/ui/params_panel.py` — 204 стр.
+Поля параметров (диапазон, «не подтверждено», ошибка с иконкой), «Расширенный», плашка проверки крепления с «Показать место».
+- class `ParamRow` :17  
   методы: __init__, set_visible
-- class `ParamsPanel` :53  
+- class `ParamsPanel` :76  
   методы: __init__, _on_advanced, _apply_advanced, show_advanced, set_fit, load, refresh, set_help_active
-- импортирует: core.params, core.session, ui.widgets
+- импортирует: core.params, core.session, ui.icons, ui.palette, ui.widgets
 - импортируют: ui.editor_screen
 
-### `app/ui/start_screen.py` — 106 стр.
+### `app/ui/start_screen.py` — 114 стр.
 Стартовый экран: три карточки-действия.
 - class `StartCard` :13  
-  методы: __init__, mouseReleaseEvent
-- class `StartScreen` :40  
+  методы: __init__, keyPressEvent, mouseReleaseEvent
+- class `StartScreen` :48  
   методы: __init__, set_blurred, paintEvent
 - импортирует: ui.icons, ui.widgets
 - импортируют: ui.main_window
 
-### `app/ui/theme.py` — 211 стр.
+### `app/ui/theme.py` — 202 стр.
 Цвета, шрифт Manrope, таблица стилей по макетам.
-- class `C` :19 — Палитра, снята с макетов.
-- `load_fonts()` :60 — Подхватывает шрифты из assets/fonts (если дизайнер их положит).
-- `font_stack()` :79
-- `apply_theme()` :193
-- импортирует: paths
+- `load_fonts()` :30 — Подхватывает шрифты из assets/fonts (если дизайнер их положит).
+- `font_stack()` :49
+- `apply_theme()` :183
+- импортирует: paths, ui.palette
 - импортируют: main.py, ui.export_dialog, ui.measure_diagram, ui.viewport, ui.widgets
 
-### `app/ui/viewport.py` — 334 стр.
-3D на PyVista/VTK: оболочка синим, крепление оранжевым, полупрозрачность при помехе.
+### `app/ui/viewport.py` — 410 стр.
+3D на PyVista/VTK: оболочка и крепление, легенда, индикатор расчёта, подсветка проблемного сечения.
 - `_rgb()` :32
 - class `ViewportCard` :37  
-  методы: __init__, _init_plotter, _add_orientation_cube, _update_shadow, set_mesh, set_xray, _poly, _update_floor, reset_view, zoom, set_busy, set_status_error, set_demo, show_message, has_model, close_plotter
+  методы: __init__, _init_plotter, _add_orientation_cube, _update_shadow, set_mesh, set_xray, show_section, clear_section, _poly, _update_floor, reset_view, zoom, set_busy, set_quality, _set_status, set_status_error, set_demo, show_message, has_model, close_plotter
 - импортирует: ui.icons, ui.theme, ui.widgets
 - импортируют: ui.editor_screen
 - при работе/сборке: → PyVista / VTK (рендер)
 
-### `app/ui/widgets.py` — 304 стр.
+### `app/ui/widgets.py` — 364 стр.
 Общие элементы: карточки, поля, модальные окна, тосты, переключатель.
 - `label()` :18
 - `separator()` :26
@@ -131,21 +136,26 @@ SVG-иконки и логотип.
   методы: __init__, showEvent, paintEvent, keyPressEvent, reject, force_close
 - class `MessageDialog` :220 — Сообщение или вопрос с набором кнопок. exec() возвращает индекс кнопки (или -1).  
   методы: __init__, _pick, ask, info
-- class `Toast` :255 — Короткое уведомление («Проект сохранён»): плашка с галочкой по центру верхней панели, исчезает сама.  
+- class `Toast` :258 — Короткое уведомление («Проект сохранён»): плашка с галочкой по центру верхней панели, исчезает сама.  
   методы: __init__, show_text
-- class `Toggle` :284 — Переключатель-«таблетка», как «Расширенный» в слайсерах.  
+- class `Toggle` :287 — Переключатель-«таблетка», как «Расширенный» в слайсерах.  
   методы: __init__, paintEvent
+- `fade_in()` :316 — Мягкое появление при смене состояния (v2: движение только на смене состояний, 150–200 мс).
+- class `FitBanner` :330 — Плашка «Крепление не помещается»: иконка, заголовок, текст и «Показать место».  
+  методы: __init__, set_fit
 - импортирует: ui.icons, ui.theme
 - импортируют: devtools.screenshot_tour, ui.dialogs, ui.editor_screen, ui.export_dialog, ui.main_window, ui.params_panel, ui.start_screen, ui.viewport
 
 ## Ядро
 
-### `app/core/fit.py` — 48 стр.
+### `app/core/fit.py` — 69 стр.
 Текст для врача по проверке «крепление помещается».
 - `nearest_levels()` :16 — Какие уровни обхвата влияют на это сечение: «на уровне 0,42» или «между уровнями 0 и 0,42».
 - `describe()` :29 — Пустая строка — всё помещается (или проверка не выполнялась).
+- `headline()` :51 — Заголовок плашки; пустая строка — всё помещается.
+- `problem_span_mm()` :58 — Высоты (мм, в координатах модели), которые надо показать врачу; None — показывать нечего.
 - импортирует: core.params
-- импортируют: devtools.probe_quality, ui.editor_screen, tests.test_core
+- импортируют: devtools.probe_quality, ui.editor_screen, tests.test_contrast, tests.test_core
 
 ### `app/core/mesh_io.py` — 28 стр.
 Запись STL.
@@ -283,11 +293,11 @@ SVG-иконки и логотип.
 - импортирует: core.fit, core.params, engine.worker, engine.locate
 - при работе/сборке: ← probe_quality.bat (запуск в Blender)
 
-### `app/devtools/screenshot_tour.py` — 315 стр.
+### `app/devtools/screenshot_tour.py` — 320 стр.
 Фототур: приложение само проходит экраны и снимает скриншоты.
 - `prepare_data_dir()` :30 — Временная папка данных — вызывать до создания главного окна.
 - class `Tour` :37  
-  методы: __init__, run, next, later, shot, seed, start, new_dialog, open_dialog, guide, settings_dialog, editor_loading, toast, editor, wait_model, editor_shot, live_edit, editor_live, hint, errors, advanced, fit_fail, fit_shot, fit_restore, export_confirm, unsaved, export_run, wait_export, final_quality, wait_idle, finish
+  методы: __init__, run, next, later, shot, seed, start, new_dialog, open_dialog, guide, settings_dialog, editor_loading, toast, editor, wait_model, editor_shot, live_edit, editor_live, hint, errors, advanced, fit_fail, fit_shot, fit_place, fit_restore, export_confirm, unsaved, export_run, wait_export, final_quality, wait_idle, finish
 - импортирует: core.session, ui.dialogs, ui.widgets, ui.export_dialog
 - импортируют: main.py
 
@@ -331,6 +341,12 @@ SVG-иконки и логотип.
 - class `_Ctx` :127  
   методы: evaluated_depsgraph_get
 - при работе/сборке: ← tests.test_core (подменяет bpy)
+
+### `tests/test_contrast.py` — 20 стр.
+Тест контраста цветов темы (WCAG) и заголовка/высот проверки крепления.
+- `test_contrast()` :8
+- `test_fit_headline_and_span()` :13
+- импортирует: ui.palette, core.fit
 
 ### `tests/test_core.py` — 202 стр.
 Тесты: каталог, сессия, база, STL, протокол, воркер на поддельном bpy, проверка крепления.
@@ -383,6 +399,7 @@ SVG-иконки и логотип.
 10. `ui.viewport` — set_mesh: оболочка и крепление разными цветами
 11. `core.fit` — describe: текст про помеху и минимальный обхват
 12. `ui.params_panel` — set_fit: жёлтая плашка, если не помещается
+13. `ui.viewport` — «Показать место»: show_section — полоса высот и камера на неё
 
 **Выгрузка**
 1. `ui.params_panel` — Кнопка «Выгрузить G-code»

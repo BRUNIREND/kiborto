@@ -6,10 +6,11 @@ import logging
 from typing import Optional
 
 from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from app.core import settings as settings_store
-from app.core.fit import describe as describe_fit
+from app.core.fit import describe as describe_fit, headline as fit_headline, problem_span_mm
 from app.core.params import ParamCatalog
 from app.core.repository import ProjectRepository
 from app.core.session import ProjectSession
@@ -72,6 +73,7 @@ class EditorScreen(QWidget):
         self._needs_refine = q.get("preview", {}) != q.get("final", {})   # превью отличается от финала
         self._export: Optional[ExportDialog] = None
         self._last_fit: Optional[dict] = None
+        self._shown_quality = "final"
 
         root = QVBoxLayout(self)
         root.setContentsMargins(14, 12, 14, 14)
@@ -96,6 +98,13 @@ class EditorScreen(QWidget):
         self.panel.helpRequested.connect(self.show_hint)
         self.panel.saveRequested.connect(self.save)
         self.panel.exportRequested.connect(self.export)
+        self.panel.showFitRequested.connect(self.show_fit_problem)
+
+        # v2: горячие клавиши (подсказаны в кнопках и в обучении)
+        for keys, slot in (("Ctrl+S", self.save), ("Ctrl+E", self.export)):
+            sc = QShortcut(QKeySequence(keys), self)
+            sc.setContext(Qt.WidgetWithChildrenShortcut)
+            sc.activated.connect(slot)
 
         self._debounce = QTimer(self)
         self._debounce.setSingleShot(True)
@@ -151,14 +160,14 @@ class EditorScreen(QWidget):
         self._refine.stop()
         self._view_seq = engine.request_view(self.session.engine_inputs(), quality="preview")
         if engine.state in (READY, BUSY):
-            self.viewport.set_busy("Обновление модели")
+            self.viewport.set_busy("Обновляю модель…")
 
     def _request_refine(self) -> None:
         engine = self._engine_ref()
         if not self.session or engine is None or engine.state not in (READY, BUSY):
             return
         self._view_seq = engine.request_view(self.session.engine_inputs(), quality="final")
-        self.viewport.set_busy("Уточнение модели")
+        self.viewport.set_busy("Уточняю модель…")
 
     def on_engine_event(self, kind: str, data: dict) -> None:
         if kind == "state":
@@ -189,9 +198,14 @@ class EditorScreen(QWidget):
                                    (data["meta"].get("parts") or {}).get("shell_tris"))
             self._last_fit = data["meta"].get("fit")
             fit_text = describe_fit(self._last_fit)
-            self.panel.set_fit(fit_text)
+            self.panel.set_fit(fit_headline(self._last_fit), fit_text)
             self.viewport.set_xray(bool(fit_text))
+            if not fit_text:
+                self.viewport.clear_section()
+            quality = data["meta"].get("quality") or "final"
+            self._shown_quality = "final" if not self._needs_refine else quality
             if data["seq"] >= self._view_seq:     # промежуточные модели показываем, индикатор держим
+                self.viewport.set_quality(self._shown_quality)
                 self.viewport.set_busy(None)
                 if data["meta"].get("quality") == "preview" and self._needs_refine:
                     self._refine.start()
@@ -213,6 +227,12 @@ class EditorScreen(QWidget):
                 if data.get("seq", 0) >= self._view_seq:
                     self.viewport.set_status_error("Модель не построилась при этих значениях — "
                                                    "показан последний вариант")
+
+    def show_fit_problem(self) -> None:
+        """«Показать место» на плашке: камера на сечение, где крепление упирается в стенку."""
+        span = problem_span_mm(self._last_fit)
+        if span is not None:
+            self.viewport.show_section(span[0] / 1000.0, span[1] / 1000.0)
 
     def engine_replaced(self) -> None:
         """Новый экземпляр движка — нумерация запросов начинается заново."""

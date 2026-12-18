@@ -6,7 +6,7 @@
 """
 from __future__ import annotations
 
-from typing import Optional
+from typing import Optional, Tuple
 
 from app.core.params import fmt
 
@@ -46,3 +46,24 @@ def describe(fit: Optional[dict]) -> str:
     else:
         text += " Увеличьте обхват в этом месте или сдвиньте крепление по высоте."
     return text
+
+
+def headline(fit: Optional[dict]) -> str:
+    """Заголовок плашки; пустая строка — всё помещается."""
+    if not fit or fit.get("ok", True):
+        return ""
+    return "Крепление выходит за край оболочки" if fit.get("outside") else "Крепление не помещается"
+
+
+def problem_span_mm(fit: Optional[dict]) -> Optional[Tuple[float, float]]:
+    """Высоты (мм, в координатах модели), которые надо показать врачу; None — показывать нечего."""
+    if not fit or fit.get("ok", True):
+        return None
+    if fit.get("outside"):
+        z0, z1 = fit.get("mount_z_mm", [0, 0])
+        return float(z0), float(z1)
+    if "z_from_mm" in fit:
+        return float(fit["z_from_mm"]), float(fit["z_to_mm"])
+    if "z_mm" in fit:
+        return float(fit["z_mm"]), float(fit["z_mm"])
+    return None

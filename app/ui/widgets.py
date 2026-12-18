@@ -235,6 +235,9 @@ class MessageDialog(OverlayDialog):
         for i, (text_, kind) in enumerate(buttons):
             btn = button(text_, kind)
             btn.clicked.connect(lambda _=False, i=i: self._pick(i))
+            if i == 0:                      # v2: Enter — первый, безопасный вариант («Вернуться», «Понятно»)
+                btn.setDefault(True)
+                QTimer.singleShot(0, btn.setFocus)
             self.footer.addWidget(btn)
 
     def _pick(self, i: int):
@@ -288,7 +291,8 @@ class Toggle(QAbstractButton):
         super().__init__(parent)
         self.setCheckable(True)
         self.setCursor(Qt.PointingHandCursor)
-        self.setFixedSize(40, 22)
+        self.setFocusPolicy(Qt.StrongFocus)
+        self.setFixedSize(44, 26)               # v2: место под кольцо фокуса
 
     def paintEvent(self, _):
         from PySide6.QtGui import QColor, QPainter
@@ -296,9 +300,65 @@ class Toggle(QAbstractButton):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         on = self.isChecked()
+        if self.hasFocus():                          # кольцо фокуса с клавиатуры
+            from PySide6.QtGui import QPen
+            p.setPen(QPen(QColor(C.FOCUS), 2))
+            p.setBrush(Qt.NoBrush)
+            p.drawRoundedRect(self.rect().adjusted(1, 1, -1, -1), 12, 12)
         p.setPen(Qt.NoPen)
         p.setBrush(QColor(C.ACCENT if on else C.FIELD_BORDER))
-        p.drawRoundedRect(self.rect(), 11, 11)
+        p.drawRoundedRect(self.rect().adjusted(2, 2, -2, -2), 11, 11)
         p.setBrush(QColor("white"))
-        x = self.width() - 19 if on else 3
-        p.drawEllipse(x, 3, 16, 16)
+        x = self.width() - 21 if on else 5
+        p.drawEllipse(x, 5, 16, 16)
+
+
+def fade_in(widget: QWidget, ms: int = 180) -> None:
+    """Мягкое появление при смене состояния (v2: движение только на смене состояний, 150–200 мс)."""
+    from PySide6.QtCore import QPropertyAnimation
+    from PySide6.QtWidgets import QGraphicsOpacityEffect
+    eff = QGraphicsOpacityEffect(widget)
+    widget.setGraphicsEffect(eff)
+    anim = QPropertyAnimation(eff, b"opacity", widget)
+    anim.setDuration(ms)
+    anim.setStartValue(0.0)
+    anim.setEndValue(1.0)
+    anim.finished.connect(lambda: widget.setGraphicsEffect(None))   # эффект не нужен после анимации
+    anim.start(QPropertyAnimation.DeleteWhenStopped)
+
+
+class FitBanner(QFrame):
+    """Плашка «Крепление не помещается»: иконка, заголовок, текст и «Показать место»."""
+    showRequested = Signal()
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName("FitWarning")
+        self.setAttribute(Qt.WA_StyledBackground, True)
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(14, 12, 14, 12)
+        lay.setSpacing(10)
+        ic = QLabel()
+        ic.setPixmap(icons.render(icons._stroke(icons.WARN, 20, C.WARNING, 2.0), 20, 20))
+        ic.setAlignment(Qt.AlignTop)
+        lay.addWidget(ic, 0, Qt.AlignTop)
+        col = QVBoxLayout()
+        col.setSpacing(6)
+        self.title = label("", "FitWarningTitle", wrap=True)
+        self.text = label("", "FitWarningText", wrap=True)
+        self.action = button("Показать место", "WarnAction", self.showRequested.emit)
+        self.action.setIcon(icons.icon(icons.TARGET, 14, C.WARNING, 2.0))
+        self.action.setToolTip("Навести камеру на сечение, где крепление упирается в стенку")
+        col.addWidget(self.title)
+        col.addWidget(self.text)
+        col.addWidget(self.action, 0, Qt.AlignLeft)
+        lay.addLayout(col, 1)
+        self.hide()
+
+    def set_fit(self, title: str, text: str) -> None:
+        was = self.isVisible()
+        self.title.setText(title)
+        self.text.setText(text)
+        self.setVisible(bool(title))
+        if title and not was:
+            fade_in(self)

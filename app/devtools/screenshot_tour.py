@@ -45,7 +45,7 @@ class Tour(QObject):
                       self.settings_dialog, self.editor_loading, self.editor,
                       self.wait_model, self.editor_shot, self.live_edit,
                       self.wait_model, self.editor_live, self.hint, self.errors,
-                      self.advanced, self.fit_fail, self.wait_model, self.fit_shot, self.fit_restore,
+                      self.advanced, self.fit_fail, self.wait_model, self.fit_shot, self.fit_place, self.fit_restore,
                       self.wait_model, self.export_confirm,
                       self.unsaved, self.toast, self.export_run, self.wait_export, self.finish]
 
@@ -235,6 +235,11 @@ class Tour(QObject):
         log.info("Проверка крепления: %s", self.w.editor._last_fit)
         self.shot("15_fit_warning")
         self.later()
+
+    def fit_place(self):
+        """«Показать место»: камера на проблемное сечение, полоса подсвечена."""
+        self.w.editor.panel.fit.action.click()
+        QTimer.singleShot(500, lambda: (self.shot("16_fit_place"), self.later(200)))
 
     def fit_restore(self):
         ed = self.w.editor

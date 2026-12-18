@@ -1,6 +1,6 @@
 {
  "meta": {
-  "commit": "6aa55b1",
+  "commit": "e327db1",
   "branch": "feature/blender-engine-ui",
   "date": "2026-12-18",
   "missing": []
@@ -35,13 +35,15 @@
    "label": "fit",
    "file": "app/core/fit.py",
    "layer": "core",
-   "loc": 48,
+   "loc": 69,
    "desc": "Текст для врача по проверке «крепление помещается».",
    "symbols": [
     "nearest_levels",
-    "describe"
+    "describe",
+    "headline",
+    "problem_span_mm"
    ],
-   "deg": 4
+   "deg": 5
   },
   {
    "id": "app.core.mesh_io",
@@ -129,7 +131,7 @@
    "label": "screenshot_tour",
    "file": "app/devtools/screenshot_tour.py",
    "layer": "devtools",
-   "loc": 315,
+   "loc": 320,
    "desc": "Фототур: приложение само проходит экраны и снимает скриншоты.",
    "symbols": [
     "prepare_data_dir",
@@ -252,7 +254,7 @@
    "label": "dialogs",
    "file": "app/ui/dialogs.py",
    "layer": "ui",
-   "loc": 251,
+   "loc": 252,
    "desc": "Модальные окна: новый/открыть проект, подсказка замера, обучение, настройки.",
    "symbols": [
     "NewProjectDialog",
@@ -261,14 +263,14 @@
     "GuideDialog",
     "SettingsDialog"
    ],
-   "deg": 9
+   "deg": 10
   },
   {
    "id": "app.ui.editor_screen",
    "label": "editor_screen",
    "file": "app/ui/editor_screen.py",
    "layer": "ui",
-   "loc": 292,
+   "loc": 312,
    "desc": "Редактор: панель параметров + 3D. Превью сразу, полное качество через 0,9 с, проверка крепления, выгрузка.",
    "symbols": [
     "TopBar",
@@ -295,14 +297,14 @@
    "label": "icons",
    "file": "app/ui/icons.py",
    "layer": "ui",
-   "loc": 115,
+   "loc": 118,
    "desc": "SVG-иконки и логотип.",
    "symbols": [
     "render",
     "asset_or_svg",
     "icon"
    ],
-   "deg": 8
+   "deg": 9
   },
   {
    "id": "app.ui.main_window",
@@ -330,24 +332,37 @@
    "deg": 4
   },
   {
+   "id": "app.ui.palette",
+   "label": "palette",
+   "file": "app/ui/palette.py",
+   "layer": "ui",
+   "loc": 83,
+   "desc": "Палитра по ролям без Qt (редизайн v2) и пары для проверки контраста WCAG.",
+   "symbols": [
+    "C",
+    "contrast"
+   ],
+   "deg": 4
+  },
+  {
    "id": "app.ui.params_panel",
    "label": "params_panel",
    "file": "app/ui/params_panel.py",
    "layer": "ui",
-   "loc": 177,
-   "desc": "Поля параметров, переключатель «Расширенный», жёлтая плашка проверки крепления.",
+   "loc": 204,
+   "desc": "Поля параметров (диапазон, «не подтверждено», ошибка с иконкой), «Расширенный», плашка проверки крепления с «Показать место».",
    "symbols": [
     "ParamRow",
     "ParamsPanel"
    ],
-   "deg": 4
+   "deg": 6
   },
   {
    "id": "app.ui.start_screen",
    "label": "start_screen",
    "file": "app/ui/start_screen.py",
    "layer": "ui",
-   "loc": 106,
+   "loc": 114,
    "desc": "Стартовый экран: три карточки-действия.",
    "symbols": [
     "StartCard",
@@ -360,23 +375,22 @@
    "label": "theme",
    "file": "app/ui/theme.py",
    "layer": "ui",
-   "loc": 211,
+   "loc": 202,
    "desc": "Цвета, шрифт Manrope, таблица стилей по макетам.",
    "symbols": [
-    "C",
     "load_fonts",
     "font_stack",
     "apply_theme"
    ],
-   "deg": 6
+   "deg": 7
   },
   {
    "id": "app.ui.viewport",
    "label": "viewport",
    "file": "app/ui/viewport.py",
    "layer": "ui",
-   "loc": 334,
-   "desc": "3D на PyVista/VTK: оболочка синим, крепление оранжевым, полупрозрачность при помехе.",
+   "loc": 410,
+   "desc": "3D на PyVista/VTK: оболочка и крепление, легенда, индикатор расчёта, подсветка проблемного сечения.",
    "symbols": [
     "ViewportCard"
    ],
@@ -387,7 +401,7 @@
    "label": "widgets",
    "file": "app/ui/widgets.py",
    "layer": "ui",
-   "loc": 304,
+   "loc": 364,
    "desc": "Общие элементы: карточки, поля, модальные окна, тосты, переключатель.",
    "symbols": [
     "label",
@@ -402,7 +416,9 @@
     "OverlayDialog",
     "MessageDialog",
     "Toast",
-    "Toggle"
+    "Toggle",
+    "fade_in",
+    "FitBanner"
    ],
    "deg": 10
   },
@@ -437,6 +453,19 @@
     "_Ctx"
    ],
    "deg": 1
+  },
+  {
+   "id": "tests.test_contrast",
+   "label": "test_contrast",
+   "file": "tests/test_contrast.py",
+   "layer": "tests",
+   "loc": 20,
+   "desc": "Тест контраста цветов темы (WCAG) и заголовка/высот проверки крепления.",
+   "symbols": [
+    "test_contrast",
+    "test_fit_headline_and_span"
+   ],
+   "deg": 2
   },
   {
    "id": "tests.test_core",
@@ -808,6 +837,12 @@
   },
   {
    "source": "app.ui.dialogs",
+   "target": "app.ui.palette",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.ui.dialogs",
    "target": "app.ui.widgets",
    "kind": "imports",
    "why": "импорт"
@@ -1024,6 +1059,18 @@
   },
   {
    "source": "app.ui.params_panel",
+   "target": "app.ui.icons",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.ui.params_panel",
+   "target": "app.ui.palette",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.ui.params_panel",
    "target": "app.ui.widgets",
    "kind": "imports",
    "why": "импорт"
@@ -1047,6 +1094,12 @@
    "why": "импорт"
   },
   {
+   "source": "app.ui.theme",
+   "target": "app.ui.palette",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
    "source": "app.ui.viewport",
    "target": "app.ui.icons",
    "kind": "imports",
@@ -1073,6 +1126,18 @@
   {
    "source": "app.ui.widgets",
    "target": "app.ui.theme",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "tests.test_contrast",
+   "target": "app.ui.palette",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "tests.test_contrast",
+   "target": "app.core.fit",
    "kind": "imports",
    "why": "импорт"
   },
@@ -1351,6 +1416,10 @@
     {
      "node": "app.ui.params_panel",
      "text": "set_fit: жёлтая плашка, если не помещается"
+    },
+    {
+     "node": "app.ui.viewport",
+     "text": "«Показать место»: show_section — полоса высот и камера на неё"
     }
    ]
   },

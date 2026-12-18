@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 """Цвета, шрифты и таблица стилей по макетам дизайнера (docs/mockups).
 
+Редизайн v2 (docs/design-system/MASTER.md, Figma «Редизайн v2»): айдентика та же,
+тона текста, рамок и статусов подтянуты под контраст WCAG — текст от 4,5,
+границы элементов от 3. Пары проверяет tests/test_contrast.py (CONTRAST_PAIRS).
+
 Дизайн-токены (docs/design.md):
   Туман  #E3E8FA  — фон приложения        Стекло  #F6F7FD — карточки
   Чернила #16154A — текст                 Индиго  #3F3C8F — действия
@@ -14,44 +18,10 @@ from PySide6.QtGui import QColor, QFont, QFontDatabase, QPalette
 from PySide6.QtWidgets import QApplication
 
 from app.paths import resource
+from app.ui.palette import C, CONTRAST_PAIRS, contrast  # noqa: F401  (палитра без Qt — её проверяют тесты)
 
 
-class C:
-    """Палитра, снята с макетов."""
-    BG_TOP = "#DDE4FB"
-    BG_BOTTOM = "#EEF1FA"
-    EDITOR_BG = "#E8ECF8"
-    CARD = "rgba(255, 255, 255, 160)"
-    CARD_SOLID = "#F5F7FD"
-    CARD_BORDER = "rgba(255, 255, 255, 230)"
-    LINE = "#DDE2F2"
-    TEXT = "#14143F"
-    TEXT_LABEL = "#2C2C48"
-    MUTED = "#7C8094"
-    DEFAULT_VALUE = "#9AA0B4"
-    BRAND = "#2E2A7A"
-    BRAND_SUB = "#4444A4"
-    ACCENT = "#444190"
-    ACCENT_HOVER = "#383580"
-    ACCENT_SOFT = "#E4E6FB"
-    DARK = "#202060"
-    DARK_HOVER = "#2B2B78"
-    TABLE_HEAD = "#E3E6FB"
-    SELECTED = "#D3D8FB"
-    FIELD_BG = "#F7F8FD"
-    FIELD_BORDER = "#D3D8EC"
-    FOCUS = "#5B5FC7"
-    ERROR = "#C63B3B"
-    ERROR_SOFT = "#FBEAEA"
-    SUCCESS = "#2F8A5B"
-    WARNING = "#B7791F"
-    MODEL = "#4656A8"
-    MOUNT = "#E0A23B"          # детали крепления во вьюпорте
-    VIEW_TOP = "#FBFCFF"
-    VIEW_BOTTOM = "#ECEFF9"
-    GRID = "#D8DDF0"
-    TINT = QColor(46, 48, 112, 56)             # мягкое индиговое затемнение под модальными окнами
-    SHADOW = "#2B2E6E"
+C.TINT = QColor(46, 48, 112, 56)  # мягкое индиговое затемнение под модальными окнами
 
 
 FONT_FAMILIES = ["Manrope", "Montserrat", "Segoe UI", "SF Pro Display", "Helvetica Neue", "Arial"]
@@ -95,6 +65,7 @@ QToolTip {{ background: white; color: {TEXT}; border: 1px solid {LINE}; padding:
 #BrandSubtitle {{ color: {BRAND_SUB}; font-size: 19px; font-weight: 500; }}
 #StartCard {{ background: rgba(255,255,255,120); border: 1px solid rgba(255,255,255,220); border-radius: 18px; }}
 #StartCard:hover {{ background: rgba(255,255,255,190); border: 1px solid white; }}
+#StartCard:focus {{ border: 2px solid {FOCUS}; }}
 #StartCardTitle {{ color: #1A1466; font-size: 17px; font-weight: 700; }}
 
 #DialogTitle {{ font-size: 22px; font-weight: 800; color: #12114A; }}
@@ -125,10 +96,15 @@ QPushButton#Ghost {{ background: rgba(255,255,255,150); color: {TEXT}; border: 1
 QPushButton#Ghost:hover {{ background: white; }}
 QPushButton#Danger {{ background: white; color: {ERROR}; border: 2px solid {ERROR}; }}
 
+/* v2: видимый фокус с клавиатуры на всём, что нажимается */
+QPushButton:focus {{ border: 2px solid {FOCUS}; }}
+QPushButton#Primary:focus, QPushButton#Dark:focus {{ border: 2px solid white; outline: none; }}
+QToolButton:focus {{ border: 2px solid {FOCUS}; border-radius: 8px; }}
+
 QToolButton#IconButton {{ background: transparent; border: none; border-radius: 8px; padding: 4px; }}
 QToolButton#IconButton:hover {{ background: rgba(68,65,144,25); }}
 QToolButton#HelpButton {{
-    background: transparent; border: 2px solid #A3A7BC; border-radius: 11px; color: #55586E;
+    background: transparent; border: 2px solid {FIELD_BORDER}; border-radius: 11px; color: {MUTED};
     min-width: 19px; max-width: 19px; min-height: 19px; max-height: 19px; font-weight: 700; font-size: 12px; padding: 0;
 }}
 QToolButton#HelpButton:hover, QToolButton#HelpButton[active="true"] {{ border-color: {ACCENT}; color: {ACCENT}; background: {ACCENT_SOFT}; }}
@@ -147,7 +123,11 @@ QToolButton#ViewButton:hover {{ background: white; border-color: {FOCUS}; }}
 #ParamLabel {{ color: {TEXT_LABEL}; font-size: 15px; font-weight: 500; }}
 #ParamSub {{ color: {MUTED}; font-size: 12px; }}
 #ParamError {{ color: {ERROR}; font-size: 12px; }}
-#FitWarning {{ background: #FFF3DC; color: #7A4F0E; border: 1px solid #F1D49A; border-radius: 10px; padding: 8px 10px; font-size: 12px; }}
+#FitWarning {{ background: {WARNING_BG}; border: 1px solid {WARNING_BORDER}; border-radius: 12px; }}
+#FitWarningTitle {{ color: {WARNING}; font-size: 14px; font-weight: 700; }}
+#FitWarningText {{ color: {TEXT}; font-size: 12px; }}
+QPushButton#WarnAction {{ background: rgba(255,255,255,180); color: {WARNING}; border: 1px solid {WARNING}; border-radius: 8px; padding: 5px 12px; font-size: 13px; }}
+QPushButton#WarnAction:hover {{ background: white; }}
 #FitOk {{ color: {MUTED}; font-size: 12px; }}
 #SubSection {{ color: {MUTED}; font-size: 12px; font-weight: 700; }}
 
@@ -158,11 +138,21 @@ QToolButton#ViewButton:hover {{ background: white; border-color: {FOCUS}; }}
 #NumberField QLineEdit[default="true"] {{ color: {DEFAULT_VALUE}; }}
 #NumberUnit {{ color: {MUTED}; font-size: 12px; padding-right: 12px; }}
 
+#CalcStatus {{ background: rgba(250,251,255,235); border: 1px solid {LINE}; border-radius: 15px; }}
+#CalcStatusText {{ font-size: 13px; font-weight: 700; color: {MUTED}; }}
+#CalcStatusText[kind="busy"] {{ color: {ACCENT}; }}
+#CalcStatusText[kind="ready"] {{ color: {SUCCESS}; }}
+#CalcStatusText[kind="error"] {{ color: {ERROR}; }}
+#Legend {{ background: rgba(250,251,255,235); border: 1px solid {LINE}; border-radius: 14px; }}
+#LegendText {{ font-size: 12px; color: {TEXT}; }}
+#UnconfirmedTag {{ background: {ACCENT_SOFT}; color: {DEFAULT_VALUE}; border-radius: 6px; padding: 1px 6px; font-size: 11px; }}
+#ParamHelp {{ color: {MUTED}; font-size: 12px; }}
+
 #ViewTitle {{ color: {TEXT_LABEL}; font-size: 13px; font-weight: 600; }}
 #StatusPill {{ background: {ACCENT_SOFT}; border-radius: 11px; padding: 3px 10px; color: {ACCENT}; font-size: 12px; }}
 #StatusPill[kind="error"] {{ background: {ERROR_SOFT}; color: {ERROR}; }}
 #StepNum {{ background: {ACCENT}; color: white; border-radius: 13px; font-weight: 800; font-size: 13px; }}
-#DemoBadge {{ background: #FFF3DC; color: {WARNING}; border-radius: 11px; padding: 3px 10px; font-size: 12px; }}
+#DemoBadge {{ background: {WARNING_BG}; color: {WARNING}; border-radius: 11px; padding: 3px 10px; font-size: 12px; }}
 
 #HintHeading {{ font-size: 18px; font-weight: 800; color: #12114A; }}
 #HintText {{ color: {TEXT_LABEL}; font-size: 15px; }}
@@ -209,3 +199,4 @@ def apply_theme(app: QApplication) -> None:
     app.setPalette(pal)
     values = {k: v for k, v in vars(C).items() if not k.startswith("_") and isinstance(v, str)}
     app.setStyleSheet(QSS.format(fonts=font_stack(), **values))
+

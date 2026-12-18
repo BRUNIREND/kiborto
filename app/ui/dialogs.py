@@ -17,6 +17,7 @@ from app.core.repository import ProjectRecord, ProjectRepository
 from app.paths import database_path, logs_dir
 from app.ui import icons
 from app.ui.measure_diagram import MeasureDiagram
+from app.ui.palette import C
 from app.ui.widgets import OverlayDialog, button, label, separator, set_prop
 
 
@@ -71,7 +72,7 @@ class OpenProjectDialog(OverlayDialog):
 
         self.search = QLineEdit()
         self.search.setPlaceholderText("Поиск по ФИО")
-        self.search.addAction(icons.icon(icons.SEARCH, 16, "#7C8094"), QLineEdit.LeadingPosition)
+        self.search.addAction(icons.icon(icons.SEARCH, 16, C.MUTED), QLineEdit.LeadingPosition)
         self.search.setClearButtonEnabled(True)
         self.content.addWidget(self.search)
 
@@ -172,9 +173,9 @@ class GuideDialog(OverlayDialog):
     STEPS = [
         ("Создайте проект", "Нажмите «Новый проект» и укажите ФИО пациента."),
         ("Снимите замеры", "Нажмите «?» рядом с полем — там показано, где и как измерить."),
-        ("Введите значения", "Серые цифры — значения по умолчанию. После ввода они станут чёрными."),
-        ("Проверьте модель", "Модель справа обновляется сама. Вращайте её мышью, колесо — масштаб."),
-        ("Сохраните и выгрузите", "«Сохранить проект» — в базу. «Выгрузить G-code» — файл для печати."),
+        ("Введите значения", "Пометка «не подтверждено» — значение по умолчанию. Введите своё или нажмите Enter в поле, чтобы подтвердить. Под названием — допустимый диапазон."),
+        ("Проверьте модель", "Модель справа обновляется сама: сначала черновой вид, через секунду — точный. Если крепление не помещается, нажмите «Показать место»."),
+        ("Сохраните и выгрузите", "«Сохранить проект» (Ctrl+S) — в базу. «Выгрузить G-code» (Ctrl+E) — файл для печати."),
     ]
 
     def __init__(self, parent, catalog: ParamCatalog):
