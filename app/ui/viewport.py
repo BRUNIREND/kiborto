@@ -11,7 +11,7 @@ from typing import Optional
 
 import numpy as np
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QStackedWidget, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QStackedWidget, QVBoxLayout, QWidget
 
 from app.ui import icons
 from app.ui.theme import C
@@ -57,7 +57,7 @@ class ViewportCard(Card):
         self.demo_badge.hide()
         head.addWidget(self.demo_badge)
         # v2: индикатор расчёта — всегда виден, пока есть модель: черновой вид → уточняю → готово
-        self.status = QWidget()
+        self.status = QFrame()                       # QFrame — чтобы QSS скруглил углы
         self.status.setObjectName("CalcStatus")
         self.status.setAttribute(Qt.WA_StyledBackground, True)
         st = QHBoxLayout(self.status)
@@ -99,7 +99,7 @@ class ViewportCard(Card):
                              "MutedSmall"))
         foot.addStretch(1)
         # v2: легенда — оболочка и крепление подписаны, а не только раскрашены
-        self.legend = QWidget()
+        self.legend = QFrame()
         self.legend.setObjectName("Legend")
         self.legend.setAttribute(Qt.WA_StyledBackground, True)
         lg = QHBoxLayout(self.legend)
@@ -267,8 +267,10 @@ class ViewportCard(Card):
         """«Показать место»: подсветить полосу высот, где крепление упирается, и навести на неё камеру."""
         if self.plotter is None or self._mesh is None:
             return
-        b = self._mesh.bounds
-        pad = 0.15 * max(b[1] - b[0], b[3] - b[2])
+        # полоса — вокруг крепления (если оно есть), а не во всю ширину оболочки
+        visible_mount = self._mount is not None and self._mount_actor is not None and self._mount_actor.GetVisibility()
+        b = self._mount.bounds if visible_mount else self._mesh.bounds
+        pad = 0.025 if visible_mount else 0.1 * max(b[1] - b[0], b[3] - b[2])
         z0, z1 = min(z_from_m, z_to_m) - 0.003, max(z_from_m, z_to_m) + 0.003
         slab = pv.Box(bounds=(b[0] - pad, b[1] + pad, b[2] - pad, b[3] + pad, z0, z1))
         self.clear_section(render=False)
@@ -378,6 +380,10 @@ class ViewportCard(Card):
 
     def set_status_error(self, text: str) -> None:
         self._set_status("error", text)
+
+    def is_busy(self) -> bool:
+        """Идёт расчёт модели (индикатор показывает «Обновляю / Уточняю модель…»)."""
+        return self.status.isVisible() and self.status_text.property("kind") == "busy"
 
     def set_demo(self, on: bool) -> None:
         self.demo_badge.setVisible(on)

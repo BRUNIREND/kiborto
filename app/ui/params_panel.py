@@ -123,7 +123,7 @@ class ParamsPanel(Card):
         for p in catalog.basic():
             self.rows[p.id] = ParamRow(grid, row, p.id, p.label, p.unit, self, p.min, p.max)
             grid.setRowMinimumHeight(row * 2, 50)
-            grid.setRowMinimumHeight(row * 2 + 1, 10)      # зазор между параметрами / место для ошибки
+            grid.setRowMinimumHeight(row * 2 + 1, 4)       # зазор между параметрами / место для ошибки
             row += 1
         # Дополнительные — только в расширенном режиме
         self.adv_title = label("Дополнительные параметры оболочки и крепления", "SubSection", wrap=True)
@@ -172,7 +172,7 @@ class ParamsPanel(Card):
         for r, i in self._adv_rows:
             r.set_visible(on)
             self._grid.setRowMinimumHeight(i * 2, 50 if on else 0)
-            self._grid.setRowMinimumHeight(i * 2 + 1, 10 if on else 0)
+            self._grid.setRowMinimumHeight(i * 2 + 1, 4 if on else 0)
 
     def show_advanced(self) -> None:
         """Открыть расширенный режим (например, если ошибка в дополнительном параметре)."""

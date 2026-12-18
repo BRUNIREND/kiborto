@@ -1,6 +1,6 @@
 # CODEMAP — Kiborto
 
-Сгенерировано `scripts/dev/build_map.py` — ветка `feature/blender-engine-ui`, коммит `e327db1`, 2026-12-18. 31 модулей, 5148 строк. Не править руками: поправь код или `scripts/dev/map_extras.json` и перезапусти.
+Сгенерировано `scripts/dev/build_map.py` — ветка `feature/blender-engine-ui`, коммит `1c3030c`, 2026-12-18. 31 модулей, 5158 строк. Не править руками: поправь код или `scripts/dev/map_extras.json` и перезапусти.
 
 Окно (PySide6) и расчёт формы — разные процессы: `engine/client` запускает `engine/worker` (в сборке это тот же `main.py --geometry-worker`) и обменивается кадрами через stdin/stdout. Воркер открывает `assets/shell.blend` и отдаёт треугольники и результат проверки крепления. Поля врача, входы модели и проверка крепления описаны в `app/config/params.json`.
 
@@ -109,11 +109,11 @@ SVG-иконки и логотип.
 - импортирует: paths, ui.palette
 - импортируют: main.py, ui.export_dialog, ui.measure_diagram, ui.viewport, ui.widgets
 
-### `app/ui/viewport.py` — 410 стр.
+### `app/ui/viewport.py` — 416 стр.
 3D на PyVista/VTK: оболочка и крепление, легенда, индикатор расчёта, подсветка проблемного сечения.
 - `_rgb()` :32
 - class `ViewportCard` :37  
-  методы: __init__, _init_plotter, _add_orientation_cube, _update_shadow, set_mesh, set_xray, show_section, clear_section, _poly, _update_floor, reset_view, zoom, set_busy, set_quality, _set_status, set_status_error, set_demo, show_message, has_model, close_plotter
+  методы: __init__, _init_plotter, _add_orientation_cube, _update_shadow, set_mesh, set_xray, show_section, clear_section, _poly, _update_floor, reset_view, zoom, set_busy, set_quality, _set_status, set_status_error, is_busy, set_demo, show_message, has_model, close_plotter
 - импортирует: ui.icons, ui.theme, ui.widgets
 - импортируют: ui.editor_screen
 - при работе/сборке: → PyVista / VTK (рендер)
@@ -148,12 +148,12 @@ SVG-иконки и логотип.
 
 ## Ядро
 
-### `app/core/fit.py` — 69 стр.
+### `app/core/fit.py` — 73 стр.
 Текст для врача по проверке «крепление помещается».
 - `nearest_levels()` :16 — Какие уровни обхвата влияют на это сечение: «на уровне 0,42» или «между уровнями 0 и 0,42».
 - `describe()` :29 — Пустая строка — всё помещается (или проверка не выполнялась).
-- `headline()` :51 — Заголовок плашки; пустая строка — всё помещается.
-- `problem_span_mm()` :58 — Высоты (мм, в координатах модели), которые надо показать врачу; None — показывать нечего.
+- `headline()` :55 — Заголовок плашки; пустая строка — всё помещается.
+- `problem_span_mm()` :62 — Высоты (мм, в координатах модели), которые надо показать врачу; None — показывать нечего.
 - импортирует: core.params
 - импортируют: devtools.probe_quality, ui.editor_screen, tests.test_contrast, tests.test_core
 
