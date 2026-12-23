@@ -40,10 +40,12 @@ class ParamDef:
 
 @dataclass(frozen=True)
 class Rule:
-    type: str
-    param: str
-    than: str
+    type: str                   # "less_or_equal": param ≤ than; "sum_at_least": param + plus ≥ value
+    param: str                  # у этого поля покажем ошибку
     message: str
+    than: str = ""
+    plus: List[str] = field(default_factory=list)
+    value: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -54,6 +56,7 @@ class EngineConfig:
     unit_scale: float
     fixed_inputs: Dict[str, float]
     quality: Dict[str, Dict[str, Any]]
+    print_spec: Dict[str, Any] = field(default_factory=dict)      # состав файла печати
 
     def blend_path(self) -> Path:
         path = Path(self.blend_file)
@@ -82,6 +85,7 @@ class ParamCatalog:
             unit_scale=float(eng.get("unit_scale", 1.0)),
             fixed_inputs=dict(eng.get("fixed_inputs", {})),
             quality=dict(eng.get("quality", {})),
+            print_spec=dict(eng.get("print", {})),
         )
         params = []
         for p in data["params"]:
@@ -141,6 +145,11 @@ class ParamCatalog:
         """Проверки, связывающие несколько полей. Возвращает {param_id: ошибка}."""
         errors: Dict[str, str] = {}
         for rule in self.rules:
+            if rule.type == "sum_at_least":
+                items = [values.get(p) for p in (rule.param, *rule.plus)]
+                if None not in items and sum(items) < rule.value:
+                    errors[rule.param] = rule.message
+                continue
             a, b = values.get(rule.param), values.get(rule.than)
             if a is None or b is None:
                 continue

@@ -18,7 +18,7 @@ class _Item:
 
 class _Iface:
     items_tree = [_Item("Socket_2", "Высота"), _Item("Socket_3", "Обхват на уровне 0"),
-                  _Item("Socket_4", "Обхват на уровне 0,42"), _Item("Socket_23", "Длина штанги, мм")]
+                  _Item("Socket_4", "Обхват 45%"), _Item("Socket_23", "Длина штанги, мм")]
 
 class _Sock:
     def __init__(self, v): self.default_value = v
@@ -59,7 +59,7 @@ class _Props:
                     Socket_9=0.84, Socket_10=0.88, Socket_11=0.93, Socket_12=0.94, Socket_13=0.0,
                     Socket_14=-0.0005, Socket_15=0.005, Socket_16=0.004, Socket_17=0.0101, Socket_18=0.0,
                     Socket_19=100.0, Socket_20=0.08, Socket_21=148.87, Socket_23=0.48,
-                    Socket_1=36.8)
+                    Socket_1=36.8, Socket_31=75.0, Socket_32=107.0)
         for k, v in vals.items():
             setattr(self.inputs, k, _Val(v))
 
@@ -119,7 +119,7 @@ class _Data:
     objects = _Objs({"Голень • новая • 4 сечения": _Obj(),
                      "Магниты • 9 пар • шаг 50 мм": _Obj("Магниты • 9 пар • шаг 50 мм"),
                      "GN • Основание": _Obj("GN • Основание", ("Полукольца • мм",)),
-                     "Wedge_Slider": _Obj("Wedge_Slider", ())})
+                     "Кулачок • рычаг": _Obj("Кулачок • рычаг", ())})
 data = _Data()
 
 class _DG:

@@ -1,8 +1,8 @@
 {
  "meta": {
-  "commit": "1c3030c",
+  "commit": "71d70ca",
   "branch": "feature/blender-engine-ui",
-  "date": "2026-12-18",
+  "date": "2026-12-23",
   "missing": []
  },
  "layers": {
@@ -35,7 +35,7 @@
    "label": "fit",
    "file": "app/core/fit.py",
    "layer": "core",
-   "loc": 73,
+   "loc": 77,
    "desc": "Текст для врача по проверке «крепление помещается».",
    "symbols": [
     "nearest_levels",
@@ -43,26 +43,14 @@
     "headline",
     "problem_span_mm"
    ],
-   "deg": 5
-  },
-  {
-   "id": "app.core.mesh_io",
-   "label": "mesh_io",
-   "file": "app/core/mesh_io.py",
-   "layer": "core",
-   "loc": 28,
-   "desc": "Запись STL.",
-   "symbols": [
-    "write_stl"
-   ],
-   "deg": 3
+   "deg": 6
   },
   {
    "id": "app.core.params",
    "label": "params",
    "file": "app/core/params.py",
    "layer": "core",
-   "loc": 178,
+   "loc": 187,
    "desc": "Каталог параметров из params.json: разбор ввода, диапазоны, правила, перевод мм → входы модели.",
    "symbols": [
     "Hint",
@@ -72,7 +60,7 @@
     "ParamCatalog",
     "fmt"
    ],
-   "deg": 11
+   "deg": 13
   },
   {
    "id": "app.core.repository",
@@ -111,7 +99,7 @@
     "load",
     "save"
    ],
-   "deg": 4
+   "deg": 5
   },
   {
    "id": "app.devtools.probe_quality",
@@ -121,6 +109,22 @@
    "loc": 94,
    "desc": "Пробник модели в Blender: время, треугольники, габарит, проверка крепления.",
    "symbols": [
+    "run_inside_blender",
+    "main"
+   ],
+   "deg": 5
+  },
+  {
+   "id": "app.devtools.scan_limits",
+   "label": "scan_limits",
+   "file": "app/devtools/scan_limits.py",
+   "layer": "devtools",
+   "loc": 210,
+   "desc": "Поиск безопасных границ параметров на настоящей модели в Blender.",
+   "symbols": [
+    "edge_defects",
+    "self_hits",
+    "section_shape",
     "run_inside_blender",
     "main"
    ],
@@ -156,7 +160,7 @@
    "label": "fake_worker",
    "file": "app/engine/fake_worker.py",
    "layer": "engine",
-   "loc": 144,
+   "loc": 146,
    "desc": "Демо-воркер без Blender: упрощённая оболочка и кольцо (для тестов и интерфейса).",
    "symbols": [
     "build_demo",
@@ -180,7 +184,7 @@
     "find_installed_blender",
     "locate"
    ],
-   "deg": 6
+   "deg": 7
   },
   {
    "id": "app.engine.protocol",
@@ -205,7 +209,7 @@
    "label": "worker",
    "file": "app/engine/worker.py",
    "layer": "engine",
-   "loc": 503,
+   "loc": 506,
    "desc": "Воркер внутри Blender: ставит входы модели, считает оболочку и крепление, fit_check, отдаёт треугольники.",
    "symbols": [
     "main",
@@ -215,21 +219,40 @@
     "section_points",
     "fit_check"
    ],
-   "deg": 11
+   "deg": 12
   },
   {
-   "id": "app.export.slicer",
-   "label": "slicer",
-   "file": "app/export/slicer.py",
+   "id": "app.export.print_profiles",
+   "label": "print_profiles",
+   "file": "app/export/print_profiles.py",
    "layer": "export",
-   "loc": 40,
-   "desc": "Запуск PrusaSlicer/OrcaSlicer из командной строки.",
+   "loc": 135,
+   "desc": "Профили печати: встроенные, пользовательские, импорт из проекта OrcaSlicer / Bambu Studio.",
    "symbols": [
-    "SlicerError",
-    "is_configured",
-    "slice_to_gcode"
+    "ProfileError",
+    "PrintProfile",
+    "load_all",
+    "import_project"
    ],
-   "deg": 3
+   "deg": 5
+  },
+  {
+   "id": "app.export.threemf",
+   "label": "threemf",
+   "file": "app/export/threemf.py",
+   "layer": "export",
+   "loc": 230,
+   "desc": "Запись 3MF: объекты, столы, материалы; проверка под принтер, заделка мелких дырок.",
+   "symbols": [
+    "PrintObject",
+    "open_edges",
+    "close_small_holes",
+    "build_objects",
+    "mesh_problems",
+    "check_printer",
+    "write_3mf"
+   ],
+   "deg": 6
   },
   {
    "id": "app.paths",
@@ -247,14 +270,14 @@
     "database_path",
     "settings_path"
    ],
-   "deg": 9
+   "deg": 10
   },
   {
    "id": "app.ui.dialogs",
    "label": "dialogs",
    "file": "app/ui/dialogs.py",
    "layer": "ui",
-   "loc": 252,
+   "loc": 247,
    "desc": "Модальные окна: новый/открыть проект, подсказка замера, обучение, настройки.",
    "symbols": [
     "NewProjectDialog",
@@ -270,7 +293,7 @@
    "label": "editor_screen",
    "file": "app/ui/editor_screen.py",
    "layer": "ui",
-   "loc": 312,
+   "loc": 310,
    "desc": "Редактор: панель параметров + 3D. Превью сразу, полное качество через 0,9 с, проверка крепления, выгрузка.",
    "symbols": [
     "TopBar",
@@ -283,14 +306,14 @@
    "label": "export_dialog",
    "file": "app/ui/export_dialog.py",
    "layer": "ui",
-   "loc": 174,
-   "desc": "Окно выгрузки: подготовка модели → слайсер → сохранение.",
+   "loc": 260,
+   "desc": "Окно выгрузки 3MF: выбор принтера → подготовка → проверка под принтер → сохранение.",
    "symbols": [
     "StageRow",
     "_Relay",
     "ExportDialog"
    ],
-   "deg": 7
+   "deg": 8
   },
   {
    "id": "app.ui.icons",
@@ -375,7 +398,7 @@
    "label": "theme",
    "file": "app/ui/theme.py",
    "layer": "ui",
-   "loc": 202,
+   "loc": 211,
    "desc": "Цвета, шрифт Manrope, таблица стилей по макетам.",
    "symbols": [
     "load_fonts",
@@ -389,7 +412,7 @@
    "label": "viewport",
    "file": "app/ui/viewport.py",
    "layer": "ui",
-   "loc": 416,
+   "loc": 419,
    "desc": "3D на PyVista/VTK: оболочка и крепление, легенда, индикатор расчёта, подсветка проблемного сечения.",
    "symbols": [
     "ViewportCard"
@@ -401,7 +424,7 @@
    "label": "widgets",
    "file": "app/ui/widgets.py",
    "layer": "ui",
-   "loc": 364,
+   "loc": 382,
    "desc": "Общие элементы: карточки, поля, модальные окна, тосты, переключатель.",
    "symbols": [
     "label",
@@ -418,7 +441,8 @@
     "Toast",
     "Toggle",
     "fade_in",
-    "FitBanner"
+    "FitBanner",
+    "Pill"
    ],
    "deg": 10
   },
@@ -472,7 +496,7 @@
    "label": "test_core",
    "file": "tests/test_core.py",
    "layer": "tests",
-   "loc": 202,
+   "loc": 291,
    "desc": "Тесты: каталог, сессия, база, STL, протокол, воркер на поддельном bpy, проверка крепления.",
    "symbols": [
     "cat",
@@ -480,14 +504,18 @@
     "test_parse_and_check",
     "test_engine_inputs",
     "test_fit_check_and_text",
+    "test_short_shell_rule",
     "test_session_flow",
     "test_repository_roundtrip",
-    "test_stl",
+    "test_close_small_holes",
     "test_protocol_roundtrip",
     "test_demo_engine_latest_wins",
-    "test_worker_with_fake_bpy"
+    "test_worker_with_fake_bpy",
+    "test_3mf_project",
+    "test_3mf_universal",
+    "test_print_profile_import"
    ],
-   "deg": 11
+   "deg": 12
   },
   {
    "id": "params.json",
@@ -505,7 +533,7 @@
    "file": "assets/shell.blend",
    "layer": "data",
    "loc": 0,
-   "desc": "3D-модель v4: оболочка «Голень • новая • 4 сечения» + крепление на штангу.",
+   "desc": "3D-модель от 23.12.2026: оболочка «Голень • новая • 4 сечения» + крепление с рычагом.",
    "symbols": [],
    "deg": 2
   },
@@ -525,19 +553,19 @@
    "file": "%APPDATA%/Kiborto/Shell/settings.json",
    "layer": "data",
    "loc": 0,
-   "desc": "Настройки: слайсер, профиль, путь к Blender, расширенный режим.",
+   "desc": "Настройки: профиль печати, путь к Blender, расширенный режим.",
    "symbols": [],
    "deg": 1
   },
   {
-   "id": "STL / G-code",
-   "label": "STL / G-code",
+   "id": "Файл 3MF",
+   "label": "Файл 3MF",
    "file": "файл, выбранный врачом",
    "layer": "data",
    "loc": 0,
-   "desc": "Результат выгрузки: оболочка без деталей крепления.",
+   "desc": "Результат выгрузки: оболочка и детали крепления, с настройками печати или без.",
    "symbols": [],
-   "deg": 2
+   "deg": 1
   },
   {
    "id": "Blender bpy 5.2",
@@ -566,16 +594,6 @@
    "layer": "external",
    "loc": 0,
    "desc": "3D-просмотр.",
-   "symbols": [],
-   "deg": 1
-  },
-  {
-   "id": "Слайсер CLI",
-   "label": "Слайсер CLI",
-   "file": "настройка пользователя",
-   "layer": "external",
-   "loc": 0,
-   "desc": "PrusaSlicer или OrcaSlicer, если указан в настройках.",
    "symbols": [],
    "deg": 1
   },
@@ -656,6 +674,16 @@
    "layer": "devtools",
    "loc": 0,
    "desc": "Запуск пробника модели.",
+   "symbols": [],
+   "deg": 1
+  },
+  {
+   "id": "print_profiles",
+   "label": "print_profiles",
+   "file": "app/config/print_profiles/, папка данных",
+   "layer": "data",
+   "loc": 0,
+   "desc": "Настройки принтера и материалов из проектов слайсера (JSON).",
    "symbols": [],
    "deg": 1
   }
@@ -746,6 +774,36 @@
    "why": "импорт"
   },
   {
+   "source": "app.devtools.scan_limits",
+   "target": "app.engine.worker",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.devtools.scan_limits",
+   "target": "app.core.fit",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.devtools.scan_limits",
+   "target": "app.core.params",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.devtools.scan_limits",
+   "target": "app.engine.locate",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.devtools.scan_limits",
+   "target": "app.export.threemf",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
    "source": "app.devtools.screenshot_tour",
    "target": "app.core.session",
    "kind": "imports",
@@ -802,6 +860,24 @@
   {
    "source": "app.engine.worker",
    "target": "app.engine.protocol",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.export.print_profiles",
+   "target": "app.paths",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.export.threemf",
+   "target": "app.core.params",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.export.threemf",
+   "target": "app.export.print_profiles",
    "kind": "imports",
    "why": "импорт"
   },
@@ -921,13 +997,19 @@
   },
   {
    "source": "app.ui.export_dialog",
-   "target": "app.core.mesh_io",
+   "target": "app.core.settings",
    "kind": "imports",
    "why": "импорт"
   },
   {
    "source": "app.ui.export_dialog",
-   "target": "app.export.slicer",
+   "target": "app.export.print_profiles",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.ui.export_dialog",
+   "target": "app.export.threemf",
    "kind": "imports",
    "why": "импорт"
   },
@@ -1161,12 +1243,6 @@
   },
   {
    "source": "tests.test_core",
-   "target": "app.core.mesh_io",
-   "kind": "imports",
-   "why": "импорт"
-  },
-  {
-   "source": "tests.test_core",
    "target": "app.engine.protocol",
    "kind": "imports",
    "why": "импорт"
@@ -1191,6 +1267,12 @@
   },
   {
    "source": "tests.test_core",
+   "target": "app.export.threemf",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "tests.test_core",
    "target": "app.engine.locate",
    "kind": "imports",
    "why": "импорт"
@@ -1198,6 +1280,12 @@
   {
    "source": "tests.test_core",
    "target": "app.engine.client",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "tests.test_core",
+   "target": "app.export.print_profiles",
    "kind": "imports",
    "why": "импорт"
   },
@@ -1248,24 +1336,6 @@
    "target": "settings.json",
    "kind": "writes",
    "why": "настройки"
-  },
-  {
-   "source": "app.export.slicer",
-   "target": "Слайсер CLI",
-   "kind": "runtime",
-   "why": "subprocess"
-  },
-  {
-   "source": "app.core.mesh_io",
-   "target": "STL / G-code",
-   "kind": "writes",
-   "why": "STL"
-  },
-  {
-   "source": "app.export.slicer",
-   "target": "STL / G-code",
-   "kind": "writes",
-   "why": "G-code"
   },
   {
    "source": "app.ui.viewport",
@@ -1362,6 +1432,18 @@
    "target": "tests.fake_bpy.bpy",
    "kind": "uses",
    "why": "подменяет bpy"
+  },
+  {
+   "source": "app.export.threemf",
+   "target": "Файл 3MF",
+   "kind": "writes",
+   "why": "3MF"
+  },
+  {
+   "source": "app.export.print_profiles",
+   "target": "print_profiles",
+   "kind": "reads",
+   "why": "профили печати"
   }
  ],
  "flows": [
@@ -1429,7 +1511,7 @@
    "steps": [
     {
      "node": "app.ui.params_panel",
-     "text": "Кнопка «Выгрузить G-code»"
+     "text": "Кнопка «Выгрузить 3MF»"
     },
     {
      "node": "app.ui.editor_screen",
@@ -1437,7 +1519,11 @@
     },
     {
      "node": "app.ui.export_dialog",
-     "text": "Окно этапов"
+     "text": "Выбор принтера и состава файла"
+    },
+    {
+     "node": "app.export.print_profiles",
+     "text": "Настройки выбранного принтера"
     },
     {
      "node": "app.engine.client",
@@ -1445,18 +1531,14 @@
     },
     {
      "node": "app.engine.worker",
-     "text": "Оболочка с гнёздами под магниты; крепление отбрасывается"
+     "text": "Оболочка с гнёздами под магниты и детали крепления"
     },
     {
-     "node": "app.core.mesh_io",
-     "text": "write_stl в мм"
+     "node": "app.export.threemf",
+     "text": "Объекты, столы, материалы, проверка под принтер"
     },
     {
-     "node": "app.export.slicer",
-     "text": "Если слайсер задан — G-code"
-    },
-    {
-     "node": "STL / G-code",
+     "node": "Файл 3MF",
      "text": "Файл в выбранной папке"
     }
    ]

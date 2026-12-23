@@ -270,19 +270,19 @@ class Tour(QObject):
         QTimer.singleShot(500, lambda: (self.shot("08_unsaved", dlg), dlg.done(0), self.later(400)))
 
     def export_run(self):
-        """Выгрузка целиком: финальный расчёт → STL (слайсер не настроен) → «сохранение» в docs/screens."""
+        """Выгрузка целиком: выбор принтера → финальный расчёт → 3MF → «сохранение» в docs/screens."""
         import app.ui.export_dialog as ed_mod
         from app.ui.export_dialog import ExportDialog
-        target = str(self.out / "export_test.stl")
+        target = str(self.out / "export_test.3mf")
         ed_mod.QFileDialog.getSaveFileName = staticmethod(lambda *a, **k: (target, ""))
         ed = self.w.editor
-        dlg = ExportDialog(ed, ed.session.patient_name, self.w.catalog.engine.unit_scale, self.w.settings)
+        dlg = ExportDialog(ed, ed.session.patient_name, self.w.catalog.engine, self.w.settings,
+                           lambda: self.w.engine.request_export(ed.session.engine_inputs()))
         ed._export = dlg
-        dlg.begin(self.w.engine.request_export(ed.session.engine_inputs()))
         dlg.show()
         self._export_dlg = dlg
         self._wait_left = 120
-        self.later(500)
+        QTimer.singleShot(500, lambda: (self.shot("17_export_options", dlg), dlg.start(), self.later(500)))
 
     def wait_export(self):
         dlg = self._export_dlg

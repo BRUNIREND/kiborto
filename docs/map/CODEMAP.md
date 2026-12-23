@@ -1,6 +1,6 @@
 # CODEMAP — Kiborto
 
-Сгенерировано `scripts/dev/build_map.py` — ветка `feature/blender-engine-ui`, коммит `1c3030c`, 2026-12-18. 31 модулей, 5158 строк. Не править руками: поправь код или `scripts/dev/map_extras.json` и перезапусти.
+Сгенерировано `scripts/dev/build_map.py` — ветка `feature/blender-engine-ui`, коммит `71d70ca`, 2026-12-23. 32 модулей, 5881 строк. Не править руками: поправь код или `scripts/dev/map_extras.json` и перезапусти.
 
 Окно (PySide6) и расчёт формы — разные процессы: `engine/client` запускает `engine/worker` (в сборке это тот же `main.py --geometry-worker`) и обменивается кадрами через stdin/stdout. Воркер открывает `assets/shell.blend` и отдаёт треугольники и результат проверки крепления. Поля врача, входы модели и проверка крепления описаны в `app/config/params.json`.
 
@@ -17,7 +17,7 @@
 
 ## Интерфейс
 
-### `app/ui/dialogs.py` — 252 стр.
+### `app/ui/dialogs.py` — 247 стр.
 Модальные окна: новый/открыть проект, подсказка замера, обучение, настройки.
 - class `NewProjectDialog` :24  
   методы: __init__, _error, _create, values
@@ -27,12 +27,12 @@
   методы: __init__
 - class `GuideDialog` :169 — Короткая инструкция по работе с программой.  
   методы: __init__
-- class `SettingsDialog` :210 — Технические настройки: путь к Blender, слайсер, где лежат данные.  
+- class `SettingsDialog` :210 — Технические настройки: путь к Blender, где лежат данные.  
   методы: __init__, _path_row
 - импортирует: core.params, core.repository, paths, ui.icons, ui.measure_diagram, ui.palette, ui.widgets
 - импортируют: devtools.screenshot_tour, ui.editor_screen, ui.main_window
 
-### `app/ui/editor_screen.py` — 312 стр.
+### `app/ui/editor_screen.py` — 310 стр.
 Редактор: панель параметров + 3D. Превью сразу, полное качество через 0,9 с, проверка крепления, выгрузка.
 - class `TopBar` :31  
   методы: __init__
@@ -41,14 +41,14 @@
 - импортирует: core.settings, core.fit, core.params, core.repository, core.session, engine.client, ui.icons, ui.dialogs, ui.export_dialog, ui.params_panel, ui.viewport, ui.widgets
 - импортируют: ui.main_window
 
-### `app/ui/export_dialog.py` — 174 стр.
-Окно выгрузки: подготовка модели → слайсер → сохранение.
-- class `StageRow` :28  
+### `app/ui/export_dialog.py` — 260 стр.
+Окно выгрузки 3MF: выбор принтера → подготовка → проверка под принтер → сохранение.
+- class `StageRow` :29  
   методы: __init__, set
-- class `_Relay` :63
-- class `ExportDialog` :67 — Управляется редактором: start() → on_mesh()/on_error() от движка.  
-  методы: __init__, begin, on_mesh, on_error, _run_slicer, _on_sliced, _save, _fail, _finish, _cancel, done
-- импортирует: core.mesh_io, export.slicer, ui.icons, ui.theme, ui.widgets
+- class `_Relay` :64
+- class `ExportDialog` :68 — Сначала врач выбирает принтер, потом start() запрашивает модель, on_mesh()/on_error() — от движка.  
+  методы: __init__, _reload, profile, _show_profile, _add_profile, start, on_mesh, _write, on_error, _on_written, _save_anyway, _save, _fail, _finish, done
+- импортирует: core.settings, export.print_profiles, export.threemf, ui.icons, ui.theme, ui.widgets
 - импортируют: devtools.screenshot_tour, ui.editor_screen
 
 ### `app/ui/icons.py` — 118 стр.
@@ -101,15 +101,15 @@ SVG-иконки и логотип.
 - импортирует: ui.icons, ui.widgets
 - импортируют: ui.main_window
 
-### `app/ui/theme.py` — 202 стр.
+### `app/ui/theme.py` — 211 стр.
 Цвета, шрифт Manrope, таблица стилей по макетам.
 - `load_fonts()` :30 — Подхватывает шрифты из assets/fonts (если дизайнер их положит).
 - `font_stack()` :49
-- `apply_theme()` :183
+- `apply_theme()` :192
 - импортирует: paths, ui.palette
 - импортируют: main.py, ui.export_dialog, ui.measure_diagram, ui.viewport, ui.widgets
 
-### `app/ui/viewport.py` — 416 стр.
+### `app/ui/viewport.py` — 419 стр.
 3D на PyVista/VTK: оболочка и крепление, легенда, индикатор расчёта, подсветка проблемного сечения.
 - `_rgb()` :32
 - class `ViewportCard` :37  
@@ -118,7 +118,7 @@ SVG-иконки и логотип.
 - импортируют: ui.editor_screen
 - при работе/сборке: → PyVista / VTK (рендер)
 
-### `app/ui/widgets.py` — 364 стр.
+### `app/ui/widgets.py` — 382 стр.
 Общие элементы: карточки, поля, модальные окна, тосты, переключатель.
 - `label()` :18
 - `separator()` :26
@@ -143,38 +143,35 @@ SVG-иконки и логотип.
 - `fade_in()` :316 — Мягкое появление при смене состояния (v2: движение только на смене состояний, 150–200 мс).
 - class `FitBanner` :330 — Плашка «Крепление не помещается»: иконка, заголовок, текст и «Показать место».  
   методы: __init__, set_fit
+- class `Pill` :367 — Плашка-«таблетка» (индикатор расчёта, легенда): скругление рисуем сами — QSS у QFrame внутри  
+  методы: __init__, paintEvent
 - импортирует: ui.icons, ui.theme
 - импортируют: devtools.screenshot_tour, ui.dialogs, ui.editor_screen, ui.export_dialog, ui.main_window, ui.params_panel, ui.start_screen, ui.viewport
 
 ## Ядро
 
-### `app/core/fit.py` — 73 стр.
+### `app/core/fit.py` — 77 стр.
 Текст для врача по проверке «крепление помещается».
-- `nearest_levels()` :16 — Какие уровни обхвата влияют на это сечение: «на уровне 0,42» или «между уровнями 0 и 0,42».
-- `describe()` :29 — Пустая строка — всё помещается (или проверка не выполнялась).
-- `headline()` :55 — Заголовок плашки; пустая строка — всё помещается.
-- `problem_span_mm()` :62 — Высоты (мм, в координатах модели), которые надо показать врачу; None — показывать нечего.
+- `_short()` :16
+- `nearest_levels()` :20 — Какие уровни обхвата влияют на это сечение: «на уровне 45 %» или «между уровнями 0 % и 45 %».
+- `describe()` :33 — Пустая строка — всё помещается (или проверка не выполнялась).
+- `headline()` :59 — Заголовок плашки; пустая строка — всё помещается.
+- `problem_span_mm()` :66 — Высоты (мм, в координатах модели), которые надо показать врачу; None — показывать нечего.
 - импортирует: core.params
-- импортируют: devtools.probe_quality, ui.editor_screen, tests.test_contrast, tests.test_core
+- импортируют: devtools.probe_quality, devtools.scan_limits, ui.editor_screen, tests.test_contrast, tests.test_core
 
-### `app/core/mesh_io.py` — 28 стр.
-Запись STL.
-- `write_stl()` :10 — vertices: (N, 3) float, triangles: (M, 3) int. scale — множитель координат.
-- импортируют: ui.export_dialog, tests.test_core
-- при работе/сборке: → STL / G-code (STL)
-
-### `app/core/params.py` — 178 стр.
+### `app/core/params.py` — 187 стр.
 Каталог параметров из params.json: разбор ввода, диапазоны, правила, перевод мм → входы модели.
 - class `Hint` :18
 - class `ParamDef` :26
 - class `Rule` :42
-- class `EngineConfig` :50  
+- class `EngineConfig` :52  
   методы: blend_path
-- class `ParamCatalog` :63 — Загруженное описание параметров.  
+- class `ParamCatalog` :66 — Загруженное описание параметров.  
   методы: __init__, load, get, ids, basic, advanced, defaults, parse, check_value, check_rules, engine_inputs
-- `fmt()` :174 — Число без лишних нулей: 360 → '360', 12.5 → '12,5'.
+- `fmt()` :183 — Число без лишних нулей: 360 → '360', 12.5 → '12,5'.
 - импортирует: paths
-- импортируют: core.fit, core.session, devtools.probe_quality, ui.dialogs, ui.editor_screen, ui.main_window, ui.measure_diagram, ui.params_panel, tests.test_core
+- импортируют: core.fit, core.session, devtools.probe_quality, devtools.scan_limits, export.threemf, ui.dialogs, ui.editor_screen, ui.main_window, ui.measure_diagram, ui.params_panel, tests.test_core
 - при работе/сборке: → params.json (каталог параметров)
 
 ### `app/core/repository.py` — 120 стр.
@@ -199,7 +196,7 @@ SVG-иконки и логотип.
 - `load()` :20
 - `save()` :31
 - импортирует: paths
-- импортируют: ui.editor_screen, ui.main_window
+- импортируют: ui.editor_screen, ui.export_dialog, ui.main_window
 - при работе/сборке: → settings.json (настройки)
 
 ### `app/paths.py` — 59 стр.
@@ -211,7 +208,7 @@ SVG-иконки и логотип.
 - `logs_dir()` :48
 - `database_path()` :54
 - `settings_path()` :58
-- импортируют: main.py, core.params, core.settings, engine.locate, ui.dialogs, ui.icons, ui.main_window, ui.measure_diagram, ui.theme
+- импортируют: main.py, core.params, core.settings, engine.locate, export.print_profiles, ui.dialogs, ui.icons, ui.main_window, ui.measure_diagram, ui.theme
 
 ## Движок
 
@@ -223,11 +220,11 @@ SVG-иконки и логотип.
 - импортируют: ui.editor_screen, ui.main_window, tests.test_core
 - при работе/сборке: → engine.worker (запускает процессом, кадры через stdin/stdout)
 
-### `app/engine/fake_worker.py` — 144 стр.
+### `app/engine/fake_worker.py` — 146 стр.
 Демо-воркер без Blender: упрощённая оболочка и кольцо (для тестов и интерфейса).
 - `build_demo()` :25
-- `build_mount()` :83 — Упрощённое кольцо крепления: внутренний Ø из входа, стенка 4,7 мм, высота 20 мм.
-- `main()` :104
+- `build_mount()` :84 — Упрощённое крепление: кольцо (внутренний Ø = штанга + 3,8 мм, стенка 4,7 мм, высота 20 мм)
+- `main()` :106
 - импортирует: engine.protocol, engine.worker
 - импортируют: main.py, tests.test_core
 
@@ -243,7 +240,7 @@ SVG-иконки и логотип.
 - `find_installed_blender()` :76
 - `locate()` :95
 - импортирует: paths
-- импортируют: devtools.probe_quality, engine.client, ui.main_window, tests.test_core
+- импортируют: devtools.probe_quality, devtools.scan_limits, engine.client, ui.main_window, tests.test_core
 - при работе/сборке: → engine.worker (выбирает способ запуска)
 
 ### `app/engine/protocol.py` — 99 стр.
@@ -258,7 +255,7 @@ SVG-иконки и логотип.
 - `unpack_mesh()` :91
 - импортируют: engine.client, engine.fake_worker, engine.worker, tests.test_core
 
-### `app/engine/worker.py` — 503 стр.
+### `app/engine/worker.py` — 506 стр.
 Воркер внутри Blender: ставит входы модели, считает оболочку и крепление, fit_check, отдаёт треугольники.
 - `_args()` :22
 - `main()` :34
@@ -267,22 +264,47 @@ SVG-иконки и логотип.
 - `get_modifier_input()` :130
 - class `BlenderShell` :142 — Обёртка над объектом с модификатором Geometry Nodes.  
   методы: __init__, input_names, _apply_quality, build, _eval_parts, _set_input
-- `_referenced_objects()` :372 — Имена объектов, без которых модель посчитается неправильно: резаки и опоры из узлов
-- `section_points()` :403 — Точки пересечения сетки плоскостью Z = z (концы отрезков сечения).
-- `fit_check()` :422 — Помещается ли крепление внутрь оболочки.
+- `_referenced_objects()` :375 — Имена объектов, без которых модель посчитается неправильно: резаки и опоры из узлов
+- `section_points()` :406 — Точки пересечения сетки плоскостью Z = z (концы отрезков сечения).
+- `fit_check()` :425 — Помещается ли крепление внутрь оболочки.
 - импортирует: engine.protocol
-- импортируют: main.py, devtools.probe_quality, engine.fake_worker, tests.test_core
+- импортируют: main.py, devtools.probe_quality, devtools.scan_limits, engine.fake_worker, tests.test_core
 - при работе/сборке: → shell.blend (открывает модель); → Blender bpy 5.2 (считает геометрию); → params.json (engine: объекты, входы, качество, fit_check); ← engine.client (запускает процессом, кадры через stdin/stdout); ← engine.locate (выбирает способ запуска); ← main.py (режим --geometry-worker в сборке)
 
 ## Выгрузка
 
-### `app/export/slicer.py` — 40 стр.
-Запуск PrusaSlicer/OrcaSlicer из командной строки.
-- class `SlicerError` :17
-- `is_configured()` :21
-- `slice_to_gcode()` :27
-- импортируют: ui.export_dialog
-- при работе/сборке: → Слайсер CLI (subprocess); → STL / G-code (G-code)
+### `app/export/print_profiles.py` — 135 стр.
+Профили печати: встроенные, пользовательские, импорт из проекта OrcaSlicer / Bambu Studio.
+- class `ProfileError` :24 — Текст ошибки показываем пользователю.
+- class `PrintProfile` :29  
+  методы: universal, bed, height, filaments, extruder, describe
+- `_user_dir()` :82
+- `_read()` :88
+- `load_all()` :97
+- `import_project()` :103 — Добавляет профиль из проекта 3MF (OrcaSlicer / Bambu Studio).
+- импортирует: paths
+- импортируют: export.threemf, ui.export_dialog, tests.test_core
+- при работе/сборке: → print_profiles (профили печати)
+
+### `app/export/threemf.py` — 230 стр.
+Запись 3MF: объекты, столы, материалы; проверка под принтер, заделка мелких дырок.
+- class `PrintObject` :31  
+  методы: size
+- `open_edges()` :51 — Направленные рёбра, у которых нет пары: край дырки в сетке.
+- `close_small_holes()` :59 — Заделывает дырки в несколько рёбер. Их изредка оставляет булева операция гнёзд
+- `build_objects()` :84 — Меш движка (оболочка + детали подряд) → объекты для печати по engine.print из params.json.
+- `mesh_problems()` :105
+- `check_printer()` :110 — Что не помещается в область печати или не нашлось в профиле.
+- `_positions()` :128 — Центры объектов. Один объект — в середине стола, несколько — по сетке.
+- `_mesh_xml()` :143
+- `_matrix()` :149
+- `_rels()` :153
+- `write_3mf()` :164
+- `_universal()` :173 — 3MF Core: столов в стандарте нет, поэтому детали стоят рядом, слайсер разложит их сам.
+- `_project()` :186 — Проект OrcaSlicer / Bambu Studio с настройками из профиля.
+- импортирует: core.params, export.print_profiles
+- импортируют: devtools.scan_limits, ui.export_dialog, tests.test_core
+- при работе/сборке: → Файл 3MF (3MF)
 
 ## Инструменты
 
@@ -292,6 +314,15 @@ SVG-иконки и логотип.
 - `main()` :71
 - импортирует: core.fit, core.params, engine.worker, engine.locate
 - при работе/сборке: ← probe_quality.bat (запуск в Blender)
+
+### `app/devtools/scan_limits.py` — 210 стр.
+Поиск безопасных границ параметров на настоящей модели в Blender.
+- `edge_defects()` :23
+- `self_hits()` :29 — Число пар пересекающихся треугольников без общих вершин.
+- `section_shape()` :42 — Худшее по высоте отношение «вылет стенки от центра сечения / радиус круга того же обхвата».
+- `run_inside_blender()` :57
+- `main()` :189
+- импортирует: engine.worker, core.fit, core.params, engine.locate, export.threemf
 
 ### `app/devtools/screenshot_tour.py` — 320 стр.
 Фототур: приложение само проходит экраны и снимает скриншоты.
@@ -348,33 +379,37 @@ SVG-иконки и логотип.
 - `test_fit_headline_and_span()` :13
 - импортирует: ui.palette, core.fit
 
-### `tests/test_core.py` — 202 стр.
+### `tests/test_core.py` — 291 стр.
 Тесты: каталог, сессия, база, STL, протокол, воркер на поддельном bpy, проверка крепления.
-- `cat()` :22
-- `test_catalog_loads()` :26
-- `test_parse_and_check()` :34
-- `test_engine_inputs()` :45
-- `test_fit_check_and_text()` :57
-- `test_session_flow()` :81
-- `test_repository_roundtrip()` :100
-- `test_stl()` :120
-- `test_protocol_roundtrip()` :130
-- `test_demo_engine_latest_wins()` :145
-- `test_worker_with_fake_bpy()` :174 — worker.py по протоколу: HELO, расчёт, неизвестный вход → предупреждение.
-- импортирует: core.params, core.session, core.repository, core.mesh_io, engine.protocol, engine.fake_worker, engine.worker, core.fit, engine.locate, engine.client
+- `cat()` :21
+- `test_catalog_loads()` :25
+- `test_parse_and_check()` :33
+- `test_engine_inputs()` :44
+- `test_fit_check_and_text()` :56
+- `test_short_shell_rule()` :81
+- `test_session_flow()` :90
+- `test_repository_roundtrip()` :109
+- `test_close_small_holes()` :129
+- `test_protocol_roundtrip()` :140
+- `test_demo_engine_latest_wins()` :155
+- `test_worker_with_fake_bpy()` :184 — worker.py по протоколу: HELO, расчёт, неизвестный вход → предупреждение.
+- `_demo_objects()` :216
+- `test_3mf_project()` :226 — Проект OrcaSlicer: крепление на первом столе из PETG, оболочка на втором из TPU.
+- `test_3mf_universal()` :258
+- `test_print_profile_import()` :273
+- импортирует: core.params, core.session, core.repository, engine.protocol, engine.fake_worker, engine.worker, core.fit, export.threemf, engine.locate, engine.client, export.print_profiles
 - при работе/сборке: → tests.fake_bpy.bpy (подменяет bpy)
 
 ## Файлы, программы и сборка вне кода
 
 - **params.json** (`app/config/params.json`) — Все параметры: подписи, диапазоны, подсказки, входы модели, проверка крепления, режимы качества. Связи: ← engine.worker, ← core.params.
-- **shell.blend** (`assets/shell.blend`) — 3D-модель v4: оболочка «Голень • новая • 4 сечения» + крепление на штангу. Связи: ← engine.worker, ← kiborto.spec.
+- **shell.blend** (`assets/shell.blend`) — 3D-модель от 23.12.2026: оболочка «Голень • новая • 4 сечения» + крепление с рычагом. Связи: ← engine.worker, ← kiborto.spec.
 - **projects.db** (`%APPDATA%/Kiborto/Shell/projects.db`) — SQLite с проектами пациентов. Связи: ← core.repository.
-- **settings.json** (`%APPDATA%/Kiborto/Shell/settings.json`) — Настройки: слайсер, профиль, путь к Blender, расширенный режим. Связи: ← core.settings.
-- **STL / G-code** (`файл, выбранный врачом`) — Результат выгрузки: оболочка без деталей крепления. Связи: ← core.mesh_io, ← export.slicer.
+- **settings.json** (`%APPDATA%/Kiborto/Shell/settings.json`) — Настройки: профиль печати, путь к Blender, расширенный режим. Связи: ← core.settings.
+- **Файл 3MF** (`файл, выбранный врачом`) — Результат выгрузки: оболочка и детали крепления, с настройками печати или без. Связи: ← export.threemf.
 - **Blender bpy 5.2** (`pyproject.toml → группа engine`) — Blender как Python-модуль, внутри сборки (~350 МБ). Связи: ← engine.worker, ← kiborto.spec.
 - **PySide6** (`pyproject.toml`) — Qt Widgets — весь интерфейс. Связи: ← ui.main_window.
 - **PyVista / VTK** (`pyproject.toml`) — 3D-просмотр. Связи: ← ui.viewport.
-- **Слайсер CLI** (`настройка пользователя`) — PrusaSlicer или OrcaSlicer, если указан в настройках. Связи: ← export.slicer.
 - **kiborto.spec** (`scripts/build/kiborto.spec`) — PyInstaller: Kiborto.exe + KibortoEngine.exe, bpy и ресурсы внутрь, Info.plist для Mac. Связи: → main.py, → shell.blend, → Blender bpy 5.2, ← build_win.bat, ← build_mac.sh.
 - **build_win.bat** (`scripts/build/build_win.bat`) — Сборка Windows: uv sync → тесты → PyInstaller → release/Kiborto-win-x64.zip. Связи: → kiborto.spec, → pyproject + uv.lock, ← build.yml.
 - **build_mac.sh** (`scripts/build/build_mac.sh`) — Сборка macOS arm64: то же + ad-hoc подпись. Связи: → kiborto.spec, → pyproject + uv.lock, ← build.yml.
@@ -383,6 +418,7 @@ SVG-иконки и логотип.
 - **pyproject + uv.lock** (`pyproject.toml, uv.lock`) — Зависимости: основные + группы engine / dev / build. Связи: ← build_win.bat, ← build_mac.sh, ← lock.yml.
 - **screenshot_tour.bat** (`scripts/dev/screenshot_tour.bat`) — Запуск фототура. Связи: → main.py.
 - **probe_quality.bat** (`scripts/dev/probe_quality.bat`) — Запуск пробника модели. Связи: → devtools.probe_quality.
+- **print_profiles** (`app/config/print_profiles/, папка данных`) — Настройки принтера и материалов из проектов слайсера (JSON). Связи: ← export.print_profiles.
 
 ## Потоки
 
@@ -402,14 +438,14 @@ SVG-иконки и логотип.
 13. `ui.viewport` — «Показать место»: show_section — полоса высот и камера на неё
 
 **Выгрузка**
-1. `ui.params_panel` — Кнопка «Выгрузить G-code»
+1. `ui.params_panel` — Кнопка «Выгрузить 3MF»
 2. `ui.editor_screen` — Проверка: неподтверждённые поля, помеха крепления — переспрос
-3. `ui.export_dialog` — Окно этапов
-4. `engine.client` — request_export: полное качество
-5. `engine.worker` — Оболочка с гнёздами под магниты; крепление отбрасывается
-6. `core.mesh_io` — write_stl в мм
-7. `export.slicer` — Если слайсер задан — G-code
-8. `STL / G-code` — Файл в выбранной папке
+3. `ui.export_dialog` — Выбор принтера и состава файла
+4. `export.print_profiles` — Настройки выбранного принтера
+5. `engine.client` — request_export: полное качество
+6. `engine.worker` — Оболочка с гнёздами под магниты и детали крепления
+7. `export.threemf` — Объекты, столы, материалы, проверка под принтер
+8. `Файл 3MF` — Файл в выбранной папке
 
 **Запуск программы**
 1. `main.py` — Логи, тема, режимы запуска

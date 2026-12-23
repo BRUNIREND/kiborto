@@ -54,3 +54,4 @@ Desktop.ini
 # Локальные настройки Claude Code и rtk
 .claude/settings.local.json
 .rtk/
+docs/screens/export_test.*

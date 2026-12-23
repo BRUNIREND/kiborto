@@ -18,6 +18,7 @@ block_cipher = None
 _r = lambda *p: os.path.join(ROOT, *p)   # PyInstaller считает относительные пути от папки .spec
 datas = [
     (_r("app/config/params.json"), "app/config"),
+    (_r("app/config/print_profiles"), "app/config/print_profiles"),
     (_r("assets"), "assets"),
     # Файлы для режима «установленный Blender»: его Python не видит архив PyInstaller
     (_r("app/__init__.py"), "app"),

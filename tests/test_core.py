@@ -14,7 +14,6 @@ sys.path.insert(0, str(ROOT))
 from app.core.params import ParamCatalog, fmt
 from app.core.session import ProjectSession
 from app.core.repository import ProjectRepository
-from app.core.mesh_io import write_stl
 from app.engine import protocol as P
 
 
@@ -44,12 +43,12 @@ def test_parse_and_check(cat):
 
 def test_engine_inputs(cat):
     inputs = cat.engine_inputs(cat.defaults())
-    assert inputs["Socket_3"] == pytest.approx(0.243)       # мм → метры, как в .blend моделлера
+    assert inputs["Socket_3"] == pytest.approx(0.2)       # мм → метры, как в .blend моделлера
     assert inputs["Socket_2"] == pytest.approx(0.45)
-    assert inputs["Socket_23"] == pytest.approx(250)        # «Длина штанги, мм» — как есть
-    assert inputs["mount:Socket_1"] == pytest.approx(36.8)  # Ø штанги 33 + вкладыши → внутренний Ø кольца
-    assert inputs["mount:Socket_6"] == pytest.approx(65)
-    assert inputs["node:Математика.118/1"] == 75 and inputs["node:Математика.119/1"] == 107
+    assert inputs["Socket_23"] == pytest.approx(50)        # «Длина штанги, мм» — как есть
+    assert inputs["mount:Socket_13"] == pytest.approx(33)   # Ø штанги — как есть, кольцо считает драйвер в .blend
+    assert inputs["mount:Socket_6"] == pytest.approx(90)
+    assert inputs["Socket_31"] == 80 and inputs["Socket_32"] == 70
     assert inputs["Socket_20"] == pytest.approx(0.08) and inputs["Socket_21"] == pytest.approx(149)
     assert inputs["Socket_19"] == 100 and inputs["Socket_9"] == pytest.approx(0.84)
 
@@ -60,22 +59,32 @@ def test_fit_check_and_text():
     from app.core.fit import describe
     cat = ParamCatalog.load()
     cfg = {"shaft_axis_mm": [-8.8, 0.0], "gap_mm": 1.0}
-    ok_in = cat.engine_inputs(cat.defaults())
+    base = dict(cat.defaults(), girth_1=243, mount_height=65)
+    ok_in = cat.engine_inputs(base)
     v, f = build_demo(ok_in)
     mv, _ = build_mount(ok_in)
     assert fit_check(np, v.astype(float), mv.astype(float), cfg, 0.45, f)["ok"]
     assert describe({"ok": True}) == ""
-    tight = cat.engine_inputs(dict(cat.defaults(), girth_1=150, girth_2=200))
+    tight = cat.engine_inputs(dict(base, girth_1=150, girth_2=200))
     v, f = build_demo(tight)
     mv, _ = build_mount(tight)
     r = fit_check(np, v.astype(float), mv.astype(float), cfg, 0.45, f)
     assert not r["ok"] and r["lack_mm"] > 0 and r["min_girth_mm"] > r["girth_mm"]
     text = describe(r)
-    assert "не помещается" in text and "между уровнями 0 и 0,42" in text
-    short = cat.engine_inputs(dict(cat.defaults(), shaft_length=20, offset_bottom=10, offset_top=10, mount_height=150))
+    assert "не помещается" in text and "между уровнями 0 % и 45 %" in text
+    short = cat.engine_inputs(dict(base, shaft_length=20, offset_bottom=10, offset_top=10, mount_height=150))
     v, f = build_demo(short)
     mv, _ = build_mount(short)
     assert "выходит за край" in describe(fit_check(np, v.astype(float), mv.astype(float), cfg, 0.45, f))
+
+
+def test_short_shell_rule(cat):
+    s = ProjectSession.new(cat, "x")
+    s.set_text("offset_bottom", "20")
+    s.set_text("offset_top", "20")
+    assert "слишком короткая" in s.states["shaft_length"].error
+    s.set_text("shaft_length", "60")
+    assert s.states["shaft_length"].error is None and not s.has_errors()
 
 
 def test_session_flow(cat):
@@ -117,14 +126,15 @@ def test_repository_roundtrip(tmp_path, cat):
     repo.close()
 
 
-def test_stl(tmp_path):
-    v = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0]], dtype=np.float32)
-    t = np.array([[0, 1, 2]])
-    path = tmp_path / "кириллица.stl"
-    write_stl(path, v, t, scale=10)
-    data = path.read_bytes()
-    assert len(data) == 80 + 4 + 50
-    assert int.from_bytes(data[80:84], "little") == 1
+def test_close_small_holes():
+    from app.export.threemf import close_small_holes, open_edges
+    box = np.array([[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5],
+                    [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]])
+    assert len(open_edges(box)) == 0 and close_small_holes(box) is box
+    fixed = close_small_holes(box[:-2])                    # нет одной грани
+    assert len(open_edges(box[:-2])) == 4 and len(fixed) == 12 and len(open_edges(fixed)) == 0
+    directed = {tuple(e) for f in fixed for e in ((f[0], f[1]), (f[1], f[2]), (f[2], f[0]))}
+    assert len(directed) == 36                             # нормаль заплатки смотрит туда же
 
 
 def test_protocol_roundtrip():
@@ -200,3 +210,82 @@ def test_worker_with_fake_bpy(cat, tmp_path):
     assert head["quality"] == "final" and not any("Узел" in w for w in head["warnings"])
     P.write_frame(proc.stdin, P.QUIT)
     assert proc.wait(5) == 0
+
+
+# ── выгрузка 3MF ─────────────────────────────────────────────────────
+def _demo_objects(cat, with_mount=True, **kw):
+    from app.engine.fake_worker import MOUNT_PARTS, build_demo, build_mount
+    from app.export.threemf import build_objects
+    inputs = cat.engine_inputs(dict(cat.defaults(), **kw))
+    v, f = build_demo(inputs)
+    mv, mf = build_mount(inputs)
+    meta = {"parts": {"shell_tris": len(f), "items": [[n, len(q)] for n, q in zip(MOUNT_PARTS, np.array_split(mf, 4))]}}
+    return build_objects(np.vstack([v, mv]), np.vstack([f, mf + len(v)]), meta, cat.engine.print_spec, 1000.0, with_mount)
+
+
+def test_3mf_project(cat, tmp_path):
+    """Проект OrcaSlicer: крепление на первом столе из PETG, оболочка на втором из TPU."""
+    import json, zipfile
+    import xml.etree.ElementTree as ET
+    from app.export import print_profiles as pp
+    from app.export.threemf import check_printer, write_3mf
+    prof = next(p for p in pp.load_all() if p.id == "flashforge_ad5x")
+    objs = _demo_objects(cat)
+    assert [o.plate for o in objs] == [0, 0, 0, 0, 1] and check_printer(objs, prof) == []
+    path = tmp_path / "файл печати.3mf"
+    write_3mf(path, objs, prof)
+    with zipfile.ZipFile(path) as z:
+        root = ET.fromstring(z.read("3D/3dmodel.model"))
+        items = root.findall(".//{*}build/{*}item")
+        xs = [float(i.get("transform").split()[9]) for i in items]
+        assert len(items) == 5 and max(xs[:4]) < 220 and 264 < xs[4] < 484      # второй стол
+        assert json.loads(z.read("Metadata/project_settings.config")) == prof.settings
+        conf = ET.fromstring(z.read("Metadata/model_settings.config"))
+        ext = [o.find("metadata[@key='extruder']").get("value") for o in conf.findall("object")]
+        assert ext == ["1", "1", "1", "1", "2"]                                   # PETG и TPU из профиля
+        assert [len(p.findall("model_instance")) for p in conf.findall("plate")] == [4, 1]
+        ids = {o.get("id") for o in conf.findall("object")}
+        assert ids == {i.get("objectid") for i in items}
+        for c in root.iter("{http://schemas.microsoft.com/3dmanufacturing/core/2015/02}component"):
+            sub = ET.fromstring(z.read(c.get("{http://schemas.microsoft.com/3dmanufacturing/production/2015/06}path")[1:]))
+            assert sub.find(".//{*}object").get("id") == c.get("objectid")
+    # длинная оболочка не влезает по высоте — предупреждаем
+    long = _demo_objects(cat, with_mount=False, shaft_length=250)
+    assert len(long) == 1 and long[0].plate == 0
+    assert "выше области печати" in check_printer(long, prof)[0]
+
+
+def test_3mf_universal(cat, tmp_path):
+    import zipfile
+    import xml.etree.ElementTree as ET
+    from app.export.print_profiles import UNIVERSAL_PROFILE
+    from app.export.threemf import check_printer, write_3mf
+    objs = _demo_objects(cat)
+    write_3mf(tmp_path / "u.3mf", objs, UNIVERSAL_PROFILE)
+    with zipfile.ZipFile(tmp_path / "u.3mf") as z:
+        assert not any(n.startswith("Metadata") for n in z.namelist())
+        root = ET.fromstring(z.read("3D/3dmodel.model"))
+    assert root.get("unit") == "millimeter" and len(root.findall(".//{*}object")) == 5
+    assert len(root.findall(".//{*}triangle")) == sum(len(o.triangles) for o in objs)
+    assert check_printer(objs, UNIVERSAL_PROFILE) == []
+
+
+def test_print_profile_import(cat, tmp_path, monkeypatch):
+    import zipfile
+    from app.export import print_profiles as pp
+    from app.export.threemf import write_3mf
+    monkeypatch.setenv("KIBORTO_DATA_DIR", str(tmp_path / "data"))
+    base = next(p for p in pp.load_all() if p.id == "flashforge_ad5x")
+    mine = pp.PrintProfile("x", "x", dict(base.settings, printer_settings_id="Мой принтер 0.6",
+                                          printable_height="300"), base.application, base.orca_version)
+    write_3mf(tmp_path / "p.3mf", _demo_objects(cat), mine)
+    added = pp.import_project(tmp_path / "p.3mf")
+    assert added.user and added.height() == 300 and "Мой принтер" in added.title
+    assert added.id in [p.id for p in pp.load_all()]
+    with zipfile.ZipFile(tmp_path / "geo.3mf", "w") as z:
+        z.writestr("3D/3dmodel.model", "<model/>")
+    with pytest.raises(pp.ProfileError, match="нет настроек печати"):
+        pp.import_project(tmp_path / "geo.3mf")
+    (tmp_path / "bad.3mf").write_bytes(b"123")
+    with pytest.raises(pp.ProfileError, match="не 3MF"):
+        pp.import_project(tmp_path / "bad.3mf")

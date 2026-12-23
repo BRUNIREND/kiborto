@@ -175,7 +175,7 @@ class GuideDialog(OverlayDialog):
         ("Снимите замеры", "Нажмите «?» рядом с полем — там показано, где и как измерить."),
         ("Введите значения", "Пометка «не подтверждено» — значение по умолчанию. Введите своё или нажмите Enter в поле, чтобы подтвердить. Под названием — допустимый диапазон."),
         ("Проверьте модель", "Модель справа обновляется сама: сначала черновой вид, через секунду — точный. Если крепление не помещается, нажмите «Показать место»."),
-        ("Сохраните и выгрузите", "«Сохранить проект» (Ctrl+S) — в базу. «Выгрузить G-code» (Ctrl+E) — файл для печати."),
+        ("Сохраните и выгрузите", "«Сохранить проект» (Ctrl+S) — в базу. «Выгрузить 3MF» (Ctrl+E) — файл для печати."),
     ]
 
     def __init__(self, parent, catalog: ParamCatalog):
@@ -208,7 +208,7 @@ class GuideDialog(OverlayDialog):
 
 
 class SettingsDialog(OverlayDialog):
-    """Технические настройки: путь к Blender, слайсер, где лежат данные."""
+    """Технические настройки: путь к Blender, где лежат данные."""
     restartEngine = Signal()
 
     def __init__(self, parent, settings: dict, engine_status: str):
@@ -219,11 +219,6 @@ class SettingsDialog(OverlayDialog):
         self.content.addWidget(label(engine_status, "HintText", wrap=True))
         self.blender = self._path_row("Blender 5.x (необязательно, для разработчиков)", "blender_path",
                                       "Программы (*.exe);;Все файлы (*)")
-        self.content.addWidget(separator())
-        self.content.addWidget(label("Слайсер", "FieldLabel"))
-        self.slicer = self._path_row("Программа-слайсер (PrusaSlicer / OrcaSlicer)", "slicer_path",
-                                     "Программы (*.exe);;Все файлы (*)")
-        self.profile = self._path_row("Профиль печати (.ini)", "slicer_profile", "Профиль (*.ini);;Все файлы (*)")
         self.content.addWidget(separator())
         self.content.addWidget(label(f"База проектов: {database_path()}", "MutedSmall", wrap=True))
         self.content.addWidget(label(f"Журналы: {logs_dir()}", "MutedSmall", wrap=True))

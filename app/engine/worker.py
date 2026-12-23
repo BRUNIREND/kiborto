@@ -154,6 +154,7 @@ class BlenderShell:
             o = bpy.data.objects[spec["object"]]
             self.extra[alias] = o.modifiers[spec["modifier"]]
         self.parts = [bpy.data.objects[n] for n in cfg.get("visible_objects", []) if n in bpy.data.objects]
+        self.missing_parts = [n for n in cfg.get("visible_objects", []) if n not in bpy.data.objects]
         if cfg.get("hide_other_objects"):
             keep = {self.obj.name} | {o.name for o in self.parts}
             keep |= {m.id_data.name for m in self.extra.values()}
@@ -231,7 +232,7 @@ class BlenderShell:
 
     def build(self, inputs: dict, quality: str):
         np = self.np
-        warnings = []
+        warnings = [f"Деталь «{n}» не найдена в модели" for n in self.missing_parts]
         for key, value in inputs.items():
             if not self._set_input(key, value):
                 warnings.append(f"Вход {key} не найден в модели")
@@ -287,6 +288,8 @@ class BlenderShell:
             all_co.append(c)
             all_tri.append(t + offset)
             offset += len(c)
+        # имена деталей и число треугольников — по ним выгрузка раскладывает 3MF на отдельные объекты
+        self.last_meta["parts"]["items"] = [[name, int(len(t))] for name, _, t in self._parts_cache]
         if mount_co and self.cfg.get("fit_check"):
             try:
                 fc = self.cfg["fit_check"]
@@ -294,7 +297,7 @@ class BlenderShell:
                 pts = mount_co
                 ring = fc.get("ring_inputs")
                 if ring and any(grips):
-                    inner = float(inputs.get(ring[0], 36.8))
+                    inner = float(inputs.get(ring[0], 33.0)) + float(fc.get("ring_add_mm", 0.0))
                     wall = float(get_modifier_input(self.extra[ring[1].split(":")[0]], ring[1].split(":")[1]) or 4.7)
                     limit = (inner / 2 + wall + 0.5) / 1000.0
                     ax = np.array(fc.get("shaft_axis_mm", [0, 0]), dtype=np.float64) / 1000.0
@@ -366,7 +369,7 @@ class BlenderShell:
         return set_modifier_input(self.mod, key, value)
 
 
-LEVELS = (0.0, 0.42, 0.78, 1.0)
+LEVELS = (0.0, 0.45, 0.75, 1.0)      # уровни обхватов в модели
 
 
 def _referenced_objects(objects) -> set:

@@ -156,7 +156,7 @@ class ParamsPanel(Card):
         root.addSpacing(12)
         self.save_btn = button("Сохранить проект", "Outline", self.saveRequested.emit)
         self.save_btn.setToolTip("Сохранить проект (Ctrl+S)")
-        self.export_btn = button("Выгрузить G-code", "Dark", self.exportRequested.emit)
+        self.export_btn = button("Выгрузить 3MF", "Dark", self.exportRequested.emit)
         self.export_btn.setToolTip("Выгрузить для печати (Ctrl+E)")
         root.addWidget(self.save_btn)
         root.addSpacing(8)

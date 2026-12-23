@@ -187,9 +187,7 @@ class EditorScreen(QWidget):
                      data["meta"].get("elapsed_ms"), len(data["triangles"]))
             if data["tag"] == "export":
                 if self._export is not None and data["seq"] == self._export.seq:
-                    n = (data["meta"].get("parts") or {}).get("shell_tris")
-                    tris = data["triangles"][:n] if n else data["triangles"]   # только оболочка
-                    self._export.on_mesh(data["vertices"], tris)
+                    self._export.on_mesh(data["vertices"], data["triangles"], data["meta"])
                 return
             if data["seq"] <= self._shown_seq:
                 return                            # пришёл ответ старее показанного
@@ -303,9 +301,9 @@ class EditorScreen(QWidget):
                 [("Вернуться к параметрам", "Secondary"), ("Всё равно выгрузить", "Primary")], width=540)
             if choice != 1:
                 return
-        dlg = ExportDialog(self, s.patient_name, self.catalog.engine.unit_scale, self._settings_ref())
+        dlg = ExportDialog(self, s.patient_name, self.catalog.engine, self._settings_ref(),
+                           lambda: engine.request_export(s.engine_inputs()))
         self._export = dlg
-        dlg.begin(engine.request_export(s.engine_inputs()))
         try:
             dlg.exec()
         finally:

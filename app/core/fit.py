@@ -10,11 +10,15 @@ from typing import Optional, Tuple
 
 from app.core.params import fmt
 
-LEVELS = ((0.0, "0 — щиколотка"), (0.42, "0,42"), (0.78, "0,78"), (1.0, "1 — колено"))
+LEVELS = ((0.0, "0 % — щиколотка"), (0.45, "45 %"), (0.75, "75 %"), (1.0, "100 % — колено"))
+
+
+def _short(name: str) -> str:
+    return name.split(" — ")[0]
 
 
 def nearest_levels(frac: float) -> str:
-    """Какие уровни обхвата влияют на это сечение: «на уровне 0,42» или «между уровнями 0 и 0,42»."""
+    """Какие уровни обхвата влияют на это сечение: «на уровне 45 %» или «между уровнями 0 % и 45 %»."""
     frac = min(max(frac, 0.0), 1.0)
     for pos, name in LEVELS:
         if abs(frac - pos) < 0.06:
@@ -22,7 +26,7 @@ def nearest_levels(frac: float) -> str:
     for (a, na), (b, nb) in zip(LEVELS, LEVELS[1:]):
         if a <= frac <= b:
             near = na if frac - a < b - frac else nb
-            return f"между уровнями {na.split()[0]} и {nb.split()[0]} (ближе к {near.split()[0]})"
+            return f"между уровнями {_short(na)} и {_short(nb)} (ближе к {_short(near)})"
     return ""
 
 

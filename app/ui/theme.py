@@ -81,6 +81,17 @@ QLineEdit, QPlainTextEdit {{
 QLineEdit:focus, QPlainTextEdit:focus {{ border: 1px solid {FOCUS}; background: white; }}
 QLineEdit[error="true"], QPlainTextEdit[error="true"] {{ border: 1px solid {ERROR}; }}
 
+QComboBox {{
+    background: {FIELD_BG}; border: 1px solid {FIELD_BORDER}; border-radius: 8px; padding: 8px 10px; font-weight: 600;
+}}
+QComboBox:focus {{ border: 2px solid {FOCUS}; background: white; }}
+QComboBox::drop-down {{ border: none; width: 30px; }}
+QComboBox::down-arrow {{ image: url("{chevron}"); width: 14px; height: 14px; }}
+QComboBox QAbstractItemView {{
+    background: white; border: 1px solid {FIELD_BORDER}; outline: none;
+    selection-background-color: {SELECTED}; selection-color: {TEXT};
+}}
+
 QPushButton {{ border-radius: 10px; padding: 10px 20px; font-weight: 700; font-size: 14px; }}
 QPushButton#Primary {{ background: {ACCENT}; color: white; border: 1px solid {ACCENT}; }}
 QPushButton#Primary:hover {{ background: {ACCENT_HOVER}; }}
@@ -196,5 +207,5 @@ def apply_theme(app: QApplication) -> None:
     pal.setColor(QPalette.PlaceholderText, QColor(C.DEFAULT_VALUE))
     app.setPalette(pal)
     values = {k: v for k, v in vars(C).items() if not k.startswith("_") and isinstance(v, str)}
-    app.setStyleSheet(QSS.format(fonts=font_stack(), **values))
+    app.setStyleSheet(QSS.format(fonts=font_stack(), chevron=resource("assets", "ui", "chevron.png").as_posix(), **values))
 

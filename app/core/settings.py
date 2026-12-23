@@ -12,8 +12,8 @@ log = logging.getLogger("settings")
 
 DEFAULTS: Dict[str, Any] = {
     "blender_path": "",      # пусто — встроенный bpy или найденный Blender 5.x
-    "slicer_path": "",       # PrusaSlicer / OrcaSlicer CLI
-    "slicer_profile": "",    # .ini профиль печати
+    "print_profile": "flashforge_ad5x",   # профиль печати, выбранный при прошлой выгрузке
+    "export_mount": True,    # выгружать вместе с деталями крепления
 }
 
 

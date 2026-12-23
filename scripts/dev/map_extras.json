@@ -20,7 +20,7 @@
   "app.ui.params_panel": "Поля параметров (диапазон, «не подтверждено», ошибка с иконкой), «Расширенный», плашка проверки крепления с «Показать место».",
   "app.ui.viewport": "3D на PyVista/VTK: оболочка и крепление, легенда, индикатор расчёта, подсветка проблемного сечения.",
   "app.ui.dialogs": "Модальные окна: новый/открыть проект, подсказка замера, обучение, настройки.",
-  "app.ui.export_dialog": "Окно выгрузки: подготовка модели → слайсер → сохранение.",
+  "app.ui.export_dialog": "Окно выгрузки 3MF: выбор принтера → подготовка → проверка под принтер → сохранение.",
   "app.ui.widgets": "Общие элементы: карточки, поля, модальные окна, тосты, переключатель.",
   "app.ui.theme": "Цвета, шрифт Manrope, таблица стилей по макетам.",
   "app.ui.icons": "SVG-иконки и логотип.",
@@ -31,19 +31,20 @@
   "app.core.repository": "Проекты пациентов в SQLite.",
   "app.core.settings": "Настройки пользователя (JSON).",
   "app.core.fit": "Текст для врача по проверке «крепление помещается».",
-  "app.core.mesh_io": "Запись STL.",
   "app.engine.client": "Клиент воркера: запускает процесс, шлёт запросы, последний запрос выигрывает.",
   "app.engine.protocol": "Бинарные кадры через stdin/stdout: HELO/BULD/MESH/FAIL/QUIT.",
   "app.engine.worker": "Воркер внутри Blender: ставит входы модели, считает оболочку и крепление, fit_check, отдаёт треугольники.",
   "app.engine.locate": "Как запускать воркер: сборка, bpy, установленный Blender или демо.",
   "app.engine.fake_worker": "Демо-воркер без Blender: упрощённая оболочка и кольцо (для тестов и интерфейса).",
-  "app.export.slicer": "Запуск PrusaSlicer/OrcaSlicer из командной строки.",
   "app.devtools.screenshot_tour": "Фототур: приложение само проходит экраны и снимает скриншоты.",
   "app.devtools.probe_quality": "Пробник модели в Blender: время, треугольники, габарит, проверка крепления.",
   "tests.test_core": "Тесты: каталог, сессия, база, STL, протокол, воркер на поддельном bpy, проверка крепления.",
   "tests.fake_bpy.bpy": "Поддельный bpy для тестов воркера без Blender.",
   "app.ui.palette": "Палитра по ролям без Qt (редизайн v2) и пары для проверки контраста WCAG.",
-  "tests.test_contrast": "Тест контраста цветов темы (WCAG) и заголовка/высот проверки крепления."
+  "tests.test_contrast": "Тест контраста цветов темы (WCAG) и заголовка/высот проверки крепления.",
+  "app.export.threemf": "Запись 3MF: объекты, столы, материалы; проверка под принтер, заделка мелких дырок.",
+  "app.export.print_profiles": "Профили печати: встроенные, пользовательские, импорт из проекта OrcaSlicer / Bambu Studio.",
+  "app.devtools.scan_limits": "Поиск безопасных границ параметров на настоящей модели в Blender."
  },
  "nodes": [
   {
@@ -56,7 +57,7 @@
    "id": "shell.blend",
    "file": "assets/shell.blend",
    "layer": "data",
-   "desc": "3D-модель v4: оболочка «Голень • новая • 4 сечения» + крепление на штангу."
+   "desc": "3D-модель от 23.12.2026: оболочка «Голень • новая • 4 сечения» + крепление с рычагом."
   },
   {
    "id": "projects.db",
@@ -68,13 +69,13 @@
    "id": "settings.json",
    "file": "%APPDATA%/Kiborto/Shell/settings.json",
    "layer": "data",
-   "desc": "Настройки: слайсер, профиль, путь к Blender, расширенный режим."
+   "desc": "Настройки: профиль печати, путь к Blender, расширенный режим."
   },
   {
-   "id": "STL / G-code",
+   "id": "Файл 3MF",
    "file": "файл, выбранный врачом",
    "layer": "data",
-   "desc": "Результат выгрузки: оболочка без деталей крепления."
+   "desc": "Результат выгрузки: оболочка и детали крепления, с настройками печати или без."
   },
   {
    "id": "Blender bpy 5.2",
@@ -93,12 +94,6 @@
    "file": "pyproject.toml",
    "layer": "external",
    "desc": "3D-просмотр."
-  },
-  {
-   "id": "Слайсер CLI",
-   "file": "настройка пользователя",
-   "layer": "external",
-   "desc": "PrusaSlicer или OrcaSlicer, если указан в настройках."
   },
   {
    "id": "kiborto.spec",
@@ -147,6 +142,12 @@
    "file": "scripts/dev/probe_quality.bat",
    "layer": "devtools",
    "desc": "Запуск пробника модели."
+  },
+  {
+   "id": "print_profiles",
+   "file": "app/config/print_profiles/, папка данных",
+   "layer": "data",
+   "desc": "Настройки принтера и материалов из проектов слайсера (JSON)."
   }
  ],
  "edges": [
@@ -197,24 +198,6 @@
    "target": "settings.json",
    "kind": "writes",
    "why": "настройки"
-  },
-  {
-   "source": "app.export.slicer",
-   "target": "Слайсер CLI",
-   "kind": "runtime",
-   "why": "subprocess"
-  },
-  {
-   "source": "app.core.mesh_io",
-   "target": "STL / G-code",
-   "kind": "writes",
-   "why": "STL"
-  },
-  {
-   "source": "app.export.slicer",
-   "target": "STL / G-code",
-   "kind": "writes",
-   "why": "G-code"
   },
   {
    "source": "app.ui.viewport",
@@ -311,6 +294,18 @@
    "target": "tests.fake_bpy.bpy",
    "kind": "uses",
    "why": "подменяет bpy"
+  },
+  {
+   "source": "app.export.threemf",
+   "target": "Файл 3MF",
+   "kind": "writes",
+   "why": "3MF"
+  },
+  {
+   "source": "app.export.print_profiles",
+   "target": "print_profiles",
+   "kind": "reads",
+   "why": "профили печати"
   }
  ],
  "flows": [
@@ -378,7 +373,7 @@
    "steps": [
     {
      "node": "app.ui.params_panel",
-     "text": "Кнопка «Выгрузить G-code»"
+     "text": "Кнопка «Выгрузить 3MF»"
     },
     {
      "node": "app.ui.editor_screen",
@@ -386,7 +381,11 @@
     },
     {
      "node": "app.ui.export_dialog",
-     "text": "Окно этапов"
+     "text": "Выбор принтера и состава файла"
+    },
+    {
+     "node": "app.export.print_profiles",
+     "text": "Настройки выбранного принтера"
     },
     {
      "node": "app.engine.client",
@@ -394,18 +393,14 @@
     },
     {
      "node": "app.engine.worker",
-     "text": "Оболочка с гнёздами под магниты; крепление отбрасывается"
+     "text": "Оболочка с гнёздами под магниты и детали крепления"
     },
     {
-     "node": "app.core.mesh_io",
-     "text": "write_stl в мм"
+     "node": "app.export.threemf",
+     "text": "Объекты, столы, материалы, проверка под принтер"
     },
     {
-     "node": "app.export.slicer",
-     "text": "Если слайсер задан — G-code"
-    },
-    {
-     "node": "STL / G-code",
+     "node": "Файл 3MF",
      "text": "Файл в выбранной папке"
     }
    ]
