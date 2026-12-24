@@ -1,6 +1,6 @@
 {
  "meta": {
-  "commit": "efd81ce",
+  "commit": "3c23fa8",
   "branch": "feature/blender-engine-ui",
   "date": "2026-12-24",
   "missing": []
@@ -149,7 +149,7 @@
    "label": "screenshot_tour",
    "file": "app/devtools/screenshot_tour.py",
    "layer": "devtools",
-   "loc": 357,
+   "loc": 360,
    "desc": "Фототур: приложение само проходит экраны и снимает скриншоты.",
    "symbols": [
     "prepare_data_dir",
@@ -223,7 +223,7 @@
    "label": "worker",
    "file": "app/engine/worker.py",
    "layer": "engine",
-   "loc": 526,
+   "loc": 531,
    "desc": "Воркер внутри Blender: ставит входы модели, считает оболочку и крепление, fit_check, отдаёт треугольники.",
    "symbols": [
     "main",

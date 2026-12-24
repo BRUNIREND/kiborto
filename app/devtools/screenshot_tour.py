@@ -323,6 +323,9 @@ class Tour(QObject):
 
     def wait_export(self):
         dlg = self._export_dlg
+        if dlg.go_btn.isVisible() and dlg._file is not None and not dlg._finished:
+            self.shot("20_export_warning", dlg)          # не помещается в принтер — сохраняем всё равно
+            dlg._save_anyway()
         if not dlg._finished and self._wait_left > 0:
             self._wait_left -= 1
             self.steps.insert(0, self.wait_export)

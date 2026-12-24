@@ -148,9 +148,9 @@ def run_inside_blender() -> None:
         full(f"высота крепления {h}", dict(base, mount_height=h))
 
     # 2. только оболочка — в разы быстрее
-    for o in sh.parts:
+    for o in sh._mount_objects:
         o.hide_viewport = True
-    sh.parts, sh._parts_cache = [], []
+    sh.parts, sh._parts_cache, sh._mount_objects = [], [], []
     seen = set()
 
     def shell(group, label, deep=False, **kw):

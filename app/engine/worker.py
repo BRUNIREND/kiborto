@@ -169,6 +169,11 @@ class BlenderShell:
                     other.hide_viewport = True     # не считаем в depsgraph
             for o in self.parts:
                 o.hide_viewport = False
+        # Всё, что нужно только креплению (детали, их оси и опоры). В черновике прячем целиком: у осей
+        # драйверы читают модификатор основания, и видимая ось заставляет Blender пересчитать всё крепление.
+        shell_needs = {self.obj.name} | _referenced_objects([self.obj])
+        self._mount_objects = [o for o in bpy.data.objects
+                               if o.name not in shell_needs and (o in self.parts or not o.hide_viewport)]
         self.mod = self.obj.modifiers[cfg["modifier"]]
         if self.mod.type != "NODES":
             raise TypeError(f"Модификатор {cfg['modifier']} не Geometry Nodes")
@@ -257,7 +262,7 @@ class BlenderShell:
         # их не считаем (берём прошлые сетки), в полном качестве и при выгрузке — заново.
         cached = (self.cfg.get("quality", {}).get(quality, {}).get("parts") == "cached"
                   and self._parts_cache is not None)
-        for o in self.parts:
+        for o in self._mount_objects:
             if o.hide_viewport != cached:
                 o.hide_viewport = cached
         if not cached:

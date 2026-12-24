@@ -1,6 +1,6 @@
 # CODEMAP — Kiborto
 
-Сгенерировано `scripts/dev/build_map.py` — ветка `feature/blender-engine-ui`, коммит `efd81ce`, 2026-12-24. 33 модулей, 6103 строк. Не править руками: поправь код или `scripts/dev/map_extras.json` и перезапусти.
+Сгенерировано `scripts/dev/build_map.py` — ветка `feature/blender-engine-ui`, коммит `3c23fa8`, 2026-12-24. 33 модулей, 6111 строк. Не править руками: поправь код или `scripts/dev/map_extras.json` и перезапусти.
 
 Окно (PySide6) и расчёт формы — разные процессы: `engine/client` запускает `engine/worker` (в сборке это тот же `main.py --geometry-worker`) и обменивается кадрами через stdin/stdout. Воркер открывает `assets/shell.blend` и отдаёт треугольники и результат проверки крепления. Поля врача, входы модели и проверка крепления описаны в `app/config/params.json`.
 
@@ -264,7 +264,7 @@ SVG-иконки и логотип.
 - `unpack_mesh()` :91
 - импортируют: engine.client, engine.fake_worker, engine.worker, tests.test_core
 
-### `app/engine/worker.py` — 526 стр.
+### `app/engine/worker.py` — 531 стр.
 Воркер внутри Blender: ставит входы модели, считает оболочку и крепление, fit_check, отдаёт треугольники.
 - `_args()` :22
 - `main()` :34
@@ -273,9 +273,9 @@ SVG-иконки и логотип.
 - `get_modifier_input()` :130
 - class `BlenderShell` :142 — Обёртка над объектом с модификатором Geometry Nodes.  
   методы: __init__, _widen_limits, input_names, _apply_quality, build, _eval_parts, _set_input
-- `_referenced_objects()` :395 — Имена объектов, без которых модель посчитается неправильно: резаки и опоры из узлов
-- `section_points()` :426 — Точки пересечения сетки плоскостью Z = z (концы отрезков сечения).
-- `fit_check()` :445 — Помещается ли крепление внутрь оболочки.
+- `_referenced_objects()` :400 — Имена объектов, без которых модель посчитается неправильно: резаки и опоры из узлов
+- `section_points()` :431 — Точки пересечения сетки плоскостью Z = z (концы отрезков сечения).
+- `fit_check()` :450 — Помещается ли крепление внутрь оболочки.
 - импортирует: engine.protocol
 - импортируют: main.py, devtools.probe_quality, devtools.scan_limits, engine.fake_worker, tests.test_core
 - при работе/сборке: → shell.blend (открывает модель); → Blender bpy 5.2 (считает геометрию); → params.json (engine: объекты, входы, качество, fit_check); ← engine.client (запускает процессом, кадры через stdin/stdout); ← engine.locate (выбирает способ запуска); ← main.py (режим --geometry-worker в сборке)
@@ -333,7 +333,7 @@ SVG-иконки и логотип.
 - `main()` :213
 - импортирует: engine.worker, core.fit, core.params, engine.locate, export.threemf
 
-### `app/devtools/screenshot_tour.py` — 357 стр.
+### `app/devtools/screenshot_tour.py` — 360 стр.
 Фототур: приложение само проходит экраны и снимает скриншоты.
 - `prepare_data_dir()` :30 — Временная папка данных — вызывать до создания главного окна.
 - class `Tour` :37  
