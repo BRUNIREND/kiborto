@@ -71,6 +71,19 @@ class ProjectSession:
         self.dirty = True
         return self._revalidate()
 
+    def hint_mark(self, param_id: str) -> str:
+        """Где поставить метку для обхвата на 45 % и 75 % высоты, в миллиметрах.
+
+        По высоте «по умолчанию» не считаем: врач отмерил бы не то место."""
+        fraction = self.catalog.get(param_id).height_fraction
+        if not fraction:
+            return ""
+        height = self.states["leg_height"]
+        if not height.confirmed or height.error:
+            return "Сначала введите полную высоту голени — программа посчитает расстояние до метки"
+        value = self.values["leg_height"]
+        return f"{fmt(round(value * fraction))} мм от щиколотки вверх (высота голени {fmt(value)} мм)"
+
     def confirm(self, param_id: str) -> None:
         """Подтвердить значение по умолчанию без изменения (Enter в поле)."""
         st = self.states[param_id]

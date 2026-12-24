@@ -289,3 +289,31 @@ def test_print_profile_import(cat, tmp_path, monkeypatch):
     (tmp_path / "bad.3mf").write_bytes(b"123")
     with pytest.raises(pp.ProfileError, match="не 3MF"):
         pp.import_project(tmp_path / "bad.3mf")
+
+
+def test_hint_images_unique_and_simple(cat):
+    """У каждого параметра свой рисунок, и в нём только то, что умеет QtSvg."""
+    import xml.etree.ElementTree as ET
+    from app.paths import resource
+    seen = {}
+    for p in cat.params:
+        assert p.hint.image and p.hint.place and p.hint.how, p.id
+        path = resource(p.hint.image)
+        assert path.is_file(), p.id
+        if path.suffix == ".svg":
+            tags = {el.tag.split("}")[1] for el in ET.parse(path).iter()}
+            assert tags <= {"svg", "title", "path", "rect", "circle", "text"}, (p.id, tags)
+        body = path.read_bytes()
+        assert body not in seen, f"{p.id} повторяет рисунок {seen[body]}"
+        seen[body] = p.id
+
+
+def test_hint_mark_needs_confirmed_height(cat):
+    s = ProjectSession.new(cat, "Тест")
+    assert s.hint_mark("girth_1") == ""
+    assert "Сначала введите" in s.hint_mark("girth_2")      # 450 по умолчанию — не замер
+    s.set_text("leg_height", "400")
+    assert s.hint_mark("girth_2").startswith("180 мм")
+    assert s.hint_mark("girth_3").startswith("300 мм")
+    s.set_text("leg_height", "")
+    assert "Сначала введите" in s.hint_mark("girth_2")

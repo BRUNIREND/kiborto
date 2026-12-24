@@ -139,23 +139,26 @@ class OpenProjectDialog(OverlayDialog):
 
 
 class HintDialog(OverlayDialog):
-    def __init__(self, parent, param: ParamDef):
-        super().__init__(parent, param.label, param.hint.subtitle, width=640)
+    """Подсказка «?»: рисунок, чем мерить, где и как. mark — где поставить метку (для 45 % и 75 %)."""
+
+    def __init__(self, parent, param: ParamDef, mark: str = ""):
+        super().__init__(parent, param.label, param.hint.subtitle, width=760)
         row = QHBoxLayout()
-        row.setSpacing(18)
-        diagram = MeasureDiagram(param)
-        diagram.setFixedSize(250, 300)
-        row.addWidget(diagram)
-        row.addWidget(separator(vertical=True))
+        row.setSpacing(22)
+        row.addWidget(MeasureDiagram(param), 0, Qt.AlignTop)
         text = QVBoxLayout()
-        text.setSpacing(8)
-        text.addWidget(label("Место замера" if param.level or param.measure == "height" else "Что это",
-                             "HintHeading"))
-        text.addWidget(label(param.hint.place, "HintText", wrap=True))
-        text.addSpacing(8)
-        text.addWidget(label("Как измерить" if param.level or param.measure == "height" else "Как заполнить",
-                             "HintHeading"))
-        text.addWidget(label(param.hint.how, "HintText", wrap=True))
+        text.setSpacing(6)
+        measured = bool(param.hint.tool)
+        blocks = [("Чем мерить", param.hint.tool),
+                  ("Где мерить" if measured else "Что это", param.hint.place),
+                  ("Где поставить метку", mark),
+                  ("Как мерить" if measured else "Как задать", param.hint.how)]
+        for title, body in blocks:
+            if not body:
+                continue
+            text.addWidget(label(title, "HintHeading"))
+            text.addWidget(label(body, "HintMark" if body is mark else "HintText", wrap=True))
+            text.addSpacing(8)
         text.addStretch(1)
         row.addLayout(text, 1)
         self.content.addLayout(row)

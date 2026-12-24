@@ -165,7 +165,7 @@ QPushButton#WarnAction:hover {{ background: white; }}
 
 #HintHeading {{ font-size: 18px; font-weight: 800; color: #12114A; }}
 #HintText {{ color: {TEXT_LABEL}; font-size: 15px; }}
-#HintImage {{ background: white; border-radius: 12px; border: 1px solid {LINE}; }}
+#HintMark {{ background: {ACCENT_SOFT}; color: {TEXT}; border-radius: 8px; padding: 8px 10px; font-size: 15px; font-weight: 700; }}
 
 QTableView {{
     background: white; border: 1px solid {LINE}; border-radius: 10px; gridline-color: transparent;

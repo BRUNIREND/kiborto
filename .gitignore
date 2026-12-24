@@ -55,3 +55,6 @@ Desktop.ini
 .claude/settings.local.json
 .rtk/
 docs/screens/export_test.*
+
+# Проверочная нарезка из слайсера
+g_code/

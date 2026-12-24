@@ -148,7 +148,7 @@ class EditorScreen(QWidget):
     def show_hint(self, pid: str) -> None:
         self.panel.set_help_active(pid, True)
         try:
-            HintDialog(self, self.catalog.get(pid)).exec()
+            HintDialog(self, self.catalog.get(pid), self.session.hint_mark(pid)).exec()
         finally:
             self.panel.set_help_active(pid, False)
 

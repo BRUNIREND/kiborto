@@ -1,6 +1,6 @@
 # CODEMAP — Kiborto
 
-Сгенерировано `scripts/dev/build_map.py` — ветка `feature/blender-engine-ui`, коммит `71d70ca`, 2026-12-23. 32 модулей, 5881 строк. Не править руками: поправь код или `scripts/dev/map_extras.json` и перезапусти.
+Сгенерировано `scripts/dev/build_map.py` — ветка `feature/blender-engine-ui`, коммит `1e44fb2`, 2026-12-24. 32 модулей, 5868 строк. Не править руками: поправь код или `scripts/dev/map_extras.json` и перезапусти.
 
 Окно (PySide6) и расчёт формы — разные процессы: `engine/client` запускает `engine/worker` (в сборке это тот же `main.py --geometry-worker`) и обменивается кадрами через stdin/stdout. Воркер открывает `assets/shell.blend` и отдаёт треугольники и результат проверки крепления. Поля врача, входы модели и проверка крепления описаны в `app/config/params.json`.
 
@@ -17,17 +17,17 @@
 
 ## Интерфейс
 
-### `app/ui/dialogs.py` — 247 стр.
+### `app/ui/dialogs.py` — 250 стр.
 Модальные окна: новый/открыть проект, подсказка замера, обучение, настройки.
 - class `NewProjectDialog` :24  
   методы: __init__, _error, _create, values
 - class `OpenProjectDialog` :67  
   методы: __init__, _reload, _update_status, selected
-- class `HintDialog` :141  
+- class `HintDialog` :141 — Подсказка «?»: рисунок, чем мерить, где и как. mark — где поставить метку (для 45 % и 75 %).  
   методы: __init__
-- class `GuideDialog` :169 — Короткая инструкция по работе с программой.  
+- class `GuideDialog` :172 — Короткая инструкция по работе с программой.  
   методы: __init__
-- class `SettingsDialog` :210 — Технические настройки: путь к Blender, где лежат данные.  
+- class `SettingsDialog` :213 — Технические настройки: путь к Blender, где лежат данные.  
   методы: __init__, _path_row
 - импортирует: core.params, core.repository, paths, ui.icons, ui.measure_diagram, ui.palette, ui.widgets
 - импортируют: devtools.screenshot_tour, ui.editor_screen, ui.main_window
@@ -69,11 +69,10 @@ SVG-иконки и логотип.
 - импортируют: main.py
 - при работе/сборке: → PySide6 (окно)
 
-### `app/ui/measure_diagram.py` — 137 стр.
-Схема голени с отмеченным местом замера для подсказки.
-- `_leg_path()` :25
-- class `MeasureDiagram` :39  
-  методы: __init__, paintEvent, _ring, _dimension
+### `app/ui/measure_diagram.py` — 62 стр.
+Рисунок к подсказке «?» (SVG или фото из assets/hints).
+- class `MeasureDiagram` :25  
+  методы: __init__, paintEvent
 - импортирует: core.params, paths, ui.theme
 - импортируют: ui.dialogs
 
@@ -160,16 +159,16 @@ SVG-иконки и логотип.
 - импортирует: core.params
 - импортируют: devtools.probe_quality, devtools.scan_limits, ui.editor_screen, tests.test_contrast, tests.test_core
 
-### `app/core/params.py` — 187 стр.
+### `app/core/params.py` — 188 стр.
 Каталог параметров из params.json: разбор ввода, диапазоны, правила, перевод мм → входы модели.
 - class `Hint` :18
-- class `ParamDef` :26
-- class `Rule` :42
-- class `EngineConfig` :52  
+- class `ParamDef` :27
+- class `Rule` :43
+- class `EngineConfig` :53  
   методы: blend_path
-- class `ParamCatalog` :66 — Загруженное описание параметров.  
+- class `ParamCatalog` :67 — Загруженное описание параметров.  
   методы: __init__, load, get, ids, basic, advanced, defaults, parse, check_value, check_rules, engine_inputs
-- `fmt()` :183 — Число без лишних нулей: 360 → '360', 12.5 → '12,5'.
+- `fmt()` :184 — Число без лишних нулей: 360 → '360', 12.5 → '12,5'.
 - импортирует: paths
 - импортируют: core.fit, core.session, devtools.probe_quality, devtools.scan_limits, export.threemf, ui.dialogs, ui.editor_screen, ui.main_window, ui.measure_diagram, ui.params_panel, tests.test_core
 - при работе/сборке: → params.json (каталог параметров)
@@ -183,11 +182,11 @@ SVG-иконки и логотип.
 - импортируют: ui.dialogs, ui.editor_screen, ui.main_window, tests.test_core
 - при работе/сборке: → projects.db (проекты)
 
-### `app/core/session.py` — 122 стр.
+### `app/core/session.py` — 135 стр.
 Сессия проекта: значения, подтверждённость, ошибки полей.
 - class `ParamState` :18
 - class `ProjectSession` :25  
-  методы: new, restore, set_text, confirm, set_info, _revalidate, has_errors, errors, unconfirmed, engine_inputs, snapshot, mark_saved
+  методы: new, restore, set_text, hint_mark, confirm, set_info, _revalidate, has_errors, errors, unconfirmed, engine_inputs, snapshot, mark_saved
 - импортирует: core.params
 - импортируют: devtools.screenshot_tour, ui.editor_screen, ui.main_window, ui.params_panel, tests.test_core
 
@@ -208,7 +207,7 @@ SVG-иконки и логотип.
 - `logs_dir()` :48
 - `database_path()` :54
 - `settings_path()` :58
-- импортируют: main.py, core.params, core.settings, engine.locate, export.print_profiles, ui.dialogs, ui.icons, ui.main_window, ui.measure_diagram, ui.theme
+- импортируют: main.py, core.params, core.settings, engine.locate, export.print_profiles, ui.dialogs, ui.icons, ui.main_window, ui.measure_diagram, ui.theme, tests.test_core
 
 ## Движок
 
@@ -324,11 +323,11 @@ SVG-иконки и логотип.
 - `main()` :189
 - импортирует: engine.worker, core.fit, core.params, engine.locate, export.threemf
 
-### `app/devtools/screenshot_tour.py` — 320 стр.
+### `app/devtools/screenshot_tour.py` — 337 стр.
 Фототур: приложение само проходит экраны и снимает скриншоты.
 - `prepare_data_dir()` :30 — Временная папка данных — вызывать до создания главного окна.
 - class `Tour` :37  
-  методы: __init__, run, next, later, shot, seed, start, new_dialog, open_dialog, guide, settings_dialog, editor_loading, toast, editor, wait_model, editor_shot, live_edit, editor_live, hint, errors, advanced, fit_fail, fit_shot, fit_place, fit_restore, export_confirm, unsaved, export_run, wait_export, final_quality, wait_idle, finish
+  методы: __init__, run, next, later, shot, seed, start, new_dialog, open_dialog, guide, settings_dialog, editor_loading, toast, editor, wait_model, editor_shot, live_edit, editor_live, hint, all_hints, errors, advanced, fit_fail, fit_shot, fit_place, fit_restore, export_confirm, unsaved, export_run, wait_export, final_quality, wait_idle, finish
 - импортирует: core.session, ui.dialogs, ui.widgets, ui.export_dialog
 - импортируют: main.py
 
@@ -379,7 +378,7 @@ SVG-иконки и логотип.
 - `test_fit_headline_and_span()` :13
 - импортирует: ui.palette, core.fit
 
-### `tests/test_core.py` — 291 стр.
+### `tests/test_core.py` — 319 стр.
 Тесты: каталог, сессия, база, STL, протокол, воркер на поддельном bpy, проверка крепления.
 - `cat()` :21
 - `test_catalog_loads()` :25
@@ -397,7 +396,9 @@ SVG-иконки и логотип.
 - `test_3mf_project()` :226 — Проект OrcaSlicer: крепление на первом столе из PETG, оболочка на втором из TPU.
 - `test_3mf_universal()` :258
 - `test_print_profile_import()` :273
-- импортирует: core.params, core.session, core.repository, engine.protocol, engine.fake_worker, engine.worker, core.fit, export.threemf, engine.locate, engine.client, export.print_profiles
+- `test_hint_images_unique_and_simple()` :294 — У каждого параметра свой рисунок, и в нём только то, что умеет QtSvg.
+- `test_hint_mark_needs_confirmed_height()` :311
+- импортирует: core.params, core.session, core.repository, engine.protocol, engine.fake_worker, engine.worker, core.fit, export.threemf, engine.locate, engine.client, export.print_profiles, paths
 - при работе/сборке: → tests.fake_bpy.bpy (подменяет bpy)
 
 ## Файлы, программы и сборка вне кода

@@ -44,7 +44,7 @@ class Tour(QObject):
         self.steps = [self.seed, self.start, self.new_dialog, self.open_dialog, self.guide,
                       self.settings_dialog, self.editor_loading, self.editor,
                       self.wait_model, self.editor_shot, self.live_edit,
-                      self.wait_model, self.editor_live, self.hint, self.errors,
+                      self.wait_model, self.editor_live, self.hint, self.all_hints, self.errors,
                       self.advanced, self.fit_fail, self.wait_model, self.fit_shot, self.fit_place, self.fit_restore,
                       self.wait_model, self.export_confirm,
                       self.unsaved, self.toast, self.export_run, self.wait_export, self.finish]
@@ -206,6 +206,23 @@ class Tour(QObject):
         dlg.show()
         QTimer.singleShot(500, lambda: (self.shot("05_hint", dlg), dlg.done(0),
                                         self.w.editor.panel.set_help_active("girth_1", False), self.later(400)))
+
+    def all_hints(self):
+        """Окна подсказок всех параметров: docs/screens/hints/<id>.png."""
+        from app.ui.dialogs import HintDialog
+        (self.out / "hints").mkdir(exist_ok=True)
+        ed = self.w.editor
+        height = ed.session.states["leg_height"]
+        was = height.confirmed
+        shots = [("girth_2_no_height", "girth_2", False)] + [(p.id, p.id, True) for p in self.w.catalog.params]
+        for name, pid, height.confirmed in shots:
+            dlg = HintDialog(ed, self.w.catalog.get(pid), ed.session.hint_mark(pid))
+            dlg.show()
+            QApplication.processEvents()
+            dlg.card.grab().save(str(self.out / "hints" / f"{name}.png"))
+            dlg.done(0)
+        height.confirmed = was
+        self.later(300)
 
     def errors(self):
         ed = self.w.editor

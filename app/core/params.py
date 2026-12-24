@@ -16,10 +16,11 @@ from app.paths import resource
 
 @dataclass(frozen=True)
 class Hint:
-    subtitle: str = "Как выполнить замер"
+    subtitle: str = "Как снять замер"
+    tool: str = ""                       # чем мерить; пусто — настройка формы, мерить не нужно
     place: str = ""
     how: str = ""
-    image: str = ""
+    image: str = ""                      # рисунок или фото от корня проекта, у каждого параметра свой
 
 
 @dataclass(frozen=True)
@@ -32,7 +33,7 @@ class ParamDef:
     max: float
     unit: str = "мм"
     level: Optional[int] = None          # номер уровня обхвата (для схемы в подсказке)
-    measure: Optional[str] = None        # "height" | "shell" — тип схемы в подсказке
+    height_fraction: Optional[float] = None   # доля высоты голени от щиколотки (0,45 — это 45 %)
     transform: Optional[Dict[str, Any]] = None
     advanced: bool = False               # показывается только в расширенном режиме
     hint: Hint = field(default_factory=Hint)
@@ -93,7 +94,7 @@ class ParamCatalog:
             params.append(ParamDef(
                 id=p["id"], label=p["label"], socket=p["socket"],
                 default=float(p["default"]), min=float(p["min"]), max=float(p["max"]),
-                unit=p.get("unit", "мм"), level=p.get("level"), measure=p.get("measure"),
+                unit=p.get("unit", "мм"), level=p.get("level"), height_fraction=p.get("height_fraction"),
                 transform=p.get("transform"), advanced=bool(p.get("advanced", False)), hint=hint,
             ))
         rules = [Rule(**r) for r in data.get("rules", [])]

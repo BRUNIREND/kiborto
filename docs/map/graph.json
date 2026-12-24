@@ -1,8 +1,8 @@
 {
  "meta": {
-  "commit": "71d70ca",
+  "commit": "1e44fb2",
   "branch": "feature/blender-engine-ui",
-  "date": "2026-12-23",
+  "date": "2026-12-24",
   "missing": []
  },
  "layers": {
@@ -50,7 +50,7 @@
    "label": "params",
    "file": "app/core/params.py",
    "layer": "core",
-   "loc": 187,
+   "loc": 188,
    "desc": "Каталог параметров из params.json: разбор ввода, диапазоны, правила, перевод мм → входы модели.",
    "symbols": [
     "Hint",
@@ -80,7 +80,7 @@
    "label": "session",
    "file": "app/core/session.py",
    "layer": "core",
-   "loc": 122,
+   "loc": 135,
    "desc": "Сессия проекта: значения, подтверждённость, ошибки полей.",
    "symbols": [
     "ParamState",
@@ -135,7 +135,7 @@
    "label": "screenshot_tour",
    "file": "app/devtools/screenshot_tour.py",
    "layer": "devtools",
-   "loc": 320,
+   "loc": 337,
    "desc": "Фототур: приложение само проходит экраны и снимает скриншоты.",
    "symbols": [
     "prepare_data_dir",
@@ -270,14 +270,14 @@
     "database_path",
     "settings_path"
    ],
-   "deg": 10
+   "deg": 11
   },
   {
    "id": "app.ui.dialogs",
    "label": "dialogs",
    "file": "app/ui/dialogs.py",
    "layer": "ui",
-   "loc": 247,
+   "loc": 250,
    "desc": "Модальные окна: новый/открыть проект, подсказка замера, обучение, настройки.",
    "symbols": [
     "NewProjectDialog",
@@ -347,8 +347,8 @@
    "label": "measure_diagram",
    "file": "app/ui/measure_diagram.py",
    "layer": "ui",
-   "loc": 137,
-   "desc": "Схема голени с отмеченным местом замера для подсказки.",
+   "loc": 62,
+   "desc": "Рисунок к подсказке «?» (SVG или фото из assets/hints).",
    "symbols": [
     "MeasureDiagram"
    ],
@@ -496,7 +496,7 @@
    "label": "test_core",
    "file": "tests/test_core.py",
    "layer": "tests",
-   "loc": 291,
+   "loc": 319,
    "desc": "Тесты: каталог, сессия, база, STL, протокол, воркер на поддельном bpy, проверка крепления.",
    "symbols": [
     "cat",
@@ -513,9 +513,11 @@
     "test_worker_with_fake_bpy",
     "test_3mf_project",
     "test_3mf_universal",
-    "test_print_profile_import"
+    "test_print_profile_import",
+    "test_hint_images_unique_and_simple",
+    "test_hint_mark_needs_confirmed_height"
    ],
-   "deg": 12
+   "deg": 13
   },
   {
    "id": "params.json",
@@ -1286,6 +1288,12 @@
   {
    "source": "tests.test_core",
    "target": "app.export.print_profiles",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "tests.test_core",
+   "target": "app.paths",
    "kind": "imports",
    "why": "импорт"
   },
