@@ -15,7 +15,7 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QStackedWidget, QVBoxLayout, 
 
 from app.ui import icons
 from app.ui.theme import C
-from app.ui.widgets import Card, Pill, Spinner, button, fade_in, icon_button, label, set_prop
+from app.ui.widgets import Card, Pill, Spinner, Toggle, button, fade_in, icon_button, label, set_prop
 
 log = logging.getLogger("viewport")
 
@@ -70,6 +70,20 @@ class ViewportCard(Card):
         st.addWidget(self.status_text)
         self.status.hide()
         self._quality = None
+        # крепление стоит внутри: без прозрачной стенки его не видно
+        self._fit_problem = False
+        self.mount_box = QWidget()
+        mb = QHBoxLayout(self.mount_box)
+        mb.setContentsMargins(0, 0, 10, 0)
+        mb.setSpacing(8)
+        mb.addWidget(label("Показать крепление", "MutedSmall"))
+        self.mount_toggle = Toggle()
+        self.mount_toggle.setAccessibleName("Показать крепление")
+        self.mount_toggle.setToolTip("Сделать оболочку полупрозрачной, чтобы видеть крепление внутри")
+        self.mount_toggle.toggled.connect(self._apply_xray)
+        mb.addWidget(self.mount_toggle)
+        self.mount_box.hide()
+        head.addWidget(self.mount_box)
         head.addWidget(self.status)
         root.addLayout(head)
 
@@ -214,8 +228,11 @@ class ViewportCard(Card):
             log.debug("тень не добавлена", exc_info=True)
             self._shadow_actor = None
 
-    def set_mesh(self, vertices: np.ndarray, triangles: np.ndarray, shell_tris: Optional[int] = None) -> None:
-        """Оболочка — первые shell_tris треугольников, дальше детали крепления (другим цветом)."""
+    def set_mesh(self, vertices: np.ndarray, triangles: np.ndarray, shell_tris: Optional[int] = None,
+                 mount_stale: bool = False) -> None:
+        """Оболочка — первые shell_tris треугольников, дальше детали крепления (другим цветом).
+
+        mount_stale — крепление от прошлой формы: торчало бы сквозь стенку, поэтому прячем."""
         if self.plotter is None or len(triangles) == 0:
             return
         vertices = np.asarray(vertices, dtype=np.float32)
@@ -238,10 +255,11 @@ class ViewportCard(Card):
                     diffuse=0.8, reset_camera=False)
             else:
                 self._mount.copy_from(parts, deep=True)
-                self._mount_actor.SetVisibility(True)
+                self._mount_actor.SetVisibility(not mount_stale)
         elif self._mount_actor is not None:
             self._mount_actor.SetVisibility(False)
         self.legend.setVisible(n < len(triangles))
+        self.mount_box.setVisible(n < len(triangles))
         self._update_floor()
         self._update_shadow()
         self.stack.setCurrentWidget(self.plotter.interactor)
@@ -250,15 +268,27 @@ class ViewportCard(Card):
             self.reset_view()
         self.plotter.render()
 
-    def set_xray(self, on: bool) -> None:
-        """Полупрозрачная оболочка — чтобы было видно, где крепление упирается в стенку."""
+    def set_fit_problem(self, on: bool) -> None:
+        """Крепление не помещается — стенка прозрачная, даже если переключатель выключен."""
+        self._fit_problem = on
+        self._apply_xray()
+
+    def _apply_xray(self, *_) -> None:
         if self._actor is None:
             return
+        on = self._fit_problem or self.mount_toggle.isChecked()
         prop = self._actor.GetProperty()
         target = 0.35 if on else 1.0
         if abs(prop.GetOpacity() - target) > 1e-3:
             prop.SetOpacity(target)
             if self.plotter is not None:
+                try:            # без послойной отрисовки дальняя стенка закрывает крепление
+                    if on:
+                        self.plotter.enable_depth_peeling(8, 0.0)
+                    else:
+                        self.plotter.disable_depth_peeling()
+                except Exception:
+                    log.debug("послойная прозрачность недоступна", exc_info=True)
                 self.plotter.render()
 
     def show_section(self, z_from_m: float, z_to_m: float) -> None:
@@ -279,7 +309,7 @@ class ViewportCard(Card):
         self.clear_section(render=False)
         self._section_actor = self.plotter.add_mesh(
             slab, color=C.WARNING_BORDER, opacity=0.45, lighting=False, pickable=False, reset_camera=False)
-        self.set_xray(True)
+        self.set_fit_problem(True)
         center = np.array([cx, cy, (z0 + z1) / 2])
         radius = max(r, 0.5 * (z1 - z0)) * 1.6
         direction = np.array([0.55, -1.0, 0.45])

@@ -178,10 +178,24 @@ class BlenderShell:
             self.obj.hide_set(False)
         except RuntimeError:
             pass
+        self._widen_limits()
         self._base_visibility = {m.name: m.show_viewport for m in self.obj.modifiers}
         self._node_originals = {}       # "Узел/Вход" → исходное значение из .blend
         self._parts_cache = None        # сетки деталей крепления: [(имя, вершины, треугольники)]
+        self._parts_inputs = None       # при каких входах они посчитаны
         self._mod_originals = {}        # "Модификатор.свойство" → исходное значение
+
+    def _widen_limits(self):
+        """Поднимает пределы входов из input_limits: Blender молча обрезает значение по пределу."""
+        for key, (lo, hi) in (self.cfg.get("input_limits") or {}).items():
+            alias, sep, sock = key.partition(":")
+            mod = self.extra.get(alias) if sep else self.mod
+            if mod is None:
+                continue
+            for item in mod.node_group.interface.items_tree:
+                if getattr(item, "identifier", None) == (sock or key) and hasattr(item, "max_value"):
+                    item.min_value = min(item.min_value, lo)
+                    item.max_value = max(item.max_value, hi)
 
     def input_names(self):
         names = {}
@@ -278,6 +292,7 @@ class BlenderShell:
         # Детали крепления: добавляем после оболочки (вьюпорт красит их отдельно, выгрузка их отбрасывает)
         if getattr(self, "_parts_cache", None) is None:
             self._parts_cache = self._eval_parts(depsgraph)
+            self._parts_inputs = dict(inputs)
         t_parts = time.perf_counter()
         mount_co, grips = [], []
         all_co, all_tri, offset = [co], [tri], len(co)
@@ -290,6 +305,8 @@ class BlenderShell:
             offset += len(c)
         # имена деталей и число треугольников — по ним выгрузка раскладывает 3MF на отдельные объекты
         self.last_meta["parts"]["items"] = [[name, int(len(t))] for name, _, t in self._parts_cache]
+        # крепление из прошлого расчёта, а форма уже другая — окно его прячет до точной модели
+        self.last_meta["parts"]["stale"] = bool(cached and self._parts_inputs != dict(inputs))
         if mount_co and self.cfg.get("fit_check"):
             try:
                 fc = self.cfg["fit_check"]

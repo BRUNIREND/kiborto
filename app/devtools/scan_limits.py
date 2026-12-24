@@ -99,6 +99,19 @@ def run_inside_blender() -> None:
         if save:
             np.savez_compressed(os.path.join(LOGS, "scan_default.npz"), v=v, t=t, meta=json.dumps(sh.last_meta))
 
+    if os.environ.get("KIBORTO_SCAN") == "shaft":      # быстро: крепление на разных штангах (~1 мин)
+        from app.engine.worker import get_modifier_input
+        ax = np.array(cfg["fit_check"]["shaft_axis_mm"]) / 1000
+        for d in (33, 34, 35):
+            full(f"Ø штанги {d}", dict(base, shaft_diameter=d))
+            got = get_modifier_input(sh.extra["mount"], "Socket_13")
+            r = {n: round(float(np.hypot(*(c[:, :2] - ax).T).min()) * 2000, 2) for n, c, _ in sh._parts_cache
+                 if n.startswith(("GN", "Pad"))}
+            say(f"      вход модели {got}; внутренний Ø деталей, мм: {r}")
+        say("ГОТОВО")
+        txt.close()
+        return
+
     corners = os.environ.get("KIBORTO_SCAN") == "corners"
     lo = {p.id: p.min for p in cat.params}
     hi = {p.id: p.max for p in cat.params}
@@ -118,7 +131,7 @@ def run_inside_blender() -> None:
         for name in ("все обхваты минимум", "узко-широко", "короткая голень"):
             full(name, dict(base, **CORNERS[name]))
     full("по умолчанию", base, save=True)
-    for d in () if corners else (25, 28, 30, 34):
+    for d in () if corners else (25, 28, 30, 34, 35):
         full(f"Ø штанги {d}", dict(base, shaft_diameter=d))
     for h in () if corners else (55, 70, 120, 165):
         full(f"высота крепления {h}", dict(base, mount_height=h))

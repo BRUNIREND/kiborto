@@ -27,6 +27,7 @@
   "app.ui.start_screen": "Стартовый экран: три карточки-действия.",
   "app.ui.measure_diagram": "Рисунок к подсказке «?» (SVG или фото из assets/hints).",
   "app.core.params": "Каталог параметров из params.json: разбор ввода, диапазоны, правила, перевод мм → входы модели.",
+  "app.core.assembly": "Инструкция по сборке из assembly.json: шаги для окна «Как собрать».",
   "app.core.session": "Сессия проекта: значения, подтверждённость, ошибки полей.",
   "app.core.repository": "Проекты пациентов в SQLite.",
   "app.core.settings": "Настройки пользователя (JSON).",

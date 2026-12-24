@@ -1,6 +1,6 @@
 {
  "meta": {
-  "commit": "1e44fb2",
+  "commit": "76d5f67",
   "branch": "feature/blender-engine-ui",
   "date": "2026-12-24",
   "missing": []
@@ -29,6 +29,20 @@
     "main"
    ],
    "deg": 9
+  },
+  {
+   "id": "app.core.assembly",
+   "label": "assembly",
+   "file": "app/core/assembly.py",
+   "layer": "core",
+   "loc": 35,
+   "desc": "Инструкция по сборке из assembly.json: шаги для окна «Как собрать».",
+   "symbols": [
+    "AssemblyStep",
+    "Assembly",
+    "load"
+   ],
+   "deg": 5
   },
   {
    "id": "app.core.fit",
@@ -119,7 +133,7 @@
    "label": "scan_limits",
    "file": "app/devtools/scan_limits.py",
    "layer": "devtools",
-   "loc": 210,
+   "loc": 223,
    "desc": "Поиск безопасных границ параметров на настоящей модели в Blender.",
    "symbols": [
     "edge_defects",
@@ -135,13 +149,13 @@
    "label": "screenshot_tour",
    "file": "app/devtools/screenshot_tour.py",
    "layer": "devtools",
-   "loc": 337,
+   "loc": 357,
    "desc": "Фототур: приложение само проходит экраны и снимает скриншоты.",
    "symbols": [
     "prepare_data_dir",
     "Tour"
    ],
-   "deg": 5
+   "deg": 6
   },
   {
    "id": "app.engine.client",
@@ -209,7 +223,7 @@
    "label": "worker",
    "file": "app/engine/worker.py",
    "layer": "engine",
-   "loc": 506,
+   "loc": 523,
    "desc": "Воркер внутри Blender: ставит входы модели, считает оболочку и крепление, fit_check, отдаёт треугольники.",
    "symbols": [
     "main",
@@ -270,30 +284,31 @@
     "database_path",
     "settings_path"
    ],
-   "deg": 11
+   "deg": 12
   },
   {
    "id": "app.ui.dialogs",
    "label": "dialogs",
    "file": "app/ui/dialogs.py",
    "layer": "ui",
-   "loc": 250,
+   "loc": 310,
    "desc": "Модальные окна: новый/открыть проект, подсказка замера, обучение, настройки.",
    "symbols": [
     "NewProjectDialog",
     "OpenProjectDialog",
     "HintDialog",
     "GuideDialog",
+    "AssemblyDialog",
     "SettingsDialog"
    ],
-   "deg": 10
+   "deg": 11
   },
   {
    "id": "app.ui.editor_screen",
    "label": "editor_screen",
    "file": "app/ui/editor_screen.py",
    "layer": "ui",
-   "loc": 310,
+   "loc": 311,
    "desc": "Редактор: панель параметров + 3D. Превью сразу, полное качество через 0,9 с, проверка крепления, выгрузка.",
    "symbols": [
     "TopBar",
@@ -306,14 +321,14 @@
    "label": "export_dialog",
    "file": "app/ui/export_dialog.py",
    "layer": "ui",
-   "loc": 260,
+   "loc": 269,
    "desc": "Окно выгрузки 3MF: выбор принтера → подготовка → проверка под принтер → сохранение.",
    "symbols": [
     "StageRow",
     "_Relay",
     "ExportDialog"
    ],
-   "deg": 8
+   "deg": 10
   },
   {
    "id": "app.ui.icons",
@@ -334,13 +349,13 @@
    "label": "main_window",
    "file": "app/ui/main_window.py",
    "layer": "ui",
-   "loc": 185,
+   "loc": 187,
    "desc": "Главное окно: стартовый экран ↔ редактор; поднимает модуль расчёта и базу.",
    "symbols": [
     "EngineBridge",
     "MainWindow"
    ],
-   "deg": 14
+   "deg": 15
   },
   {
    "id": "app.ui.measure_diagram",
@@ -412,7 +427,7 @@
    "label": "viewport",
    "file": "app/ui/viewport.py",
    "layer": "ui",
-   "loc": 419,
+   "loc": 449,
    "desc": "3D на PyVista/VTK: оболочка и крепление, легенда, индикатор расчёта, подсветка проблемного сечения.",
    "symbols": [
     "ViewportCard"
@@ -496,7 +511,7 @@
    "label": "test_core",
    "file": "tests/test_core.py",
    "layer": "tests",
-   "loc": 319,
+   "loc": 344,
    "desc": "Тесты: каталог, сессия, база, STL, протокол, воркер на поддельном bpy, проверка крепления.",
    "symbols": [
     "cat",
@@ -515,9 +530,11 @@
     "test_3mf_universal",
     "test_print_profile_import",
     "test_hint_images_unique_and_simple",
-    "test_hint_mark_needs_confirmed_height"
+    "test_hint_mark_needs_confirmed_height",
+    "test_shaft_up_to_35",
+    "test_assembly_loads"
    ],
-   "deg": 13
+   "deg": 14
   },
   {
    "id": "params.json",
@@ -728,6 +745,12 @@
    "why": "импорт"
   },
   {
+   "source": "app.core.assembly",
+   "target": "app.paths",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
    "source": "app.core.fit",
    "target": "app.core.params",
    "kind": "imports",
@@ -820,6 +843,12 @@
   {
    "source": "app.devtools.screenshot_tour",
    "target": "app.ui.widgets",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.devtools.screenshot_tour",
+   "target": "app.core.assembly",
    "kind": "imports",
    "why": "импорт"
   },
@@ -999,6 +1028,12 @@
   },
   {
    "source": "app.ui.export_dialog",
+   "target": "app.core.assembly",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.ui.export_dialog",
    "target": "app.core.settings",
    "kind": "imports",
    "why": "импорт"
@@ -1034,8 +1069,20 @@
    "why": "импорт"
   },
   {
+   "source": "app.ui.export_dialog",
+   "target": "app.ui.dialogs",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
    "source": "app.ui.icons",
    "target": "app.paths",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.ui.main_window",
+   "target": "app.core.assembly",
    "kind": "imports",
    "why": "импорт"
   },
@@ -1294,6 +1341,12 @@
   {
    "source": "tests.test_core",
    "target": "app.paths",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "tests.test_core",
+   "target": "app.core.assembly",
    "kind": "imports",
    "why": "импорт"
   },

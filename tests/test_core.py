@@ -317,3 +317,28 @@ def test_hint_mark_needs_confirmed_height(cat):
     assert s.hint_mark("girth_3").startswith("300 мм")
     s.set_text("leg_height", "")
     assert "Сначала введите" in s.hint_mark("girth_2")
+
+
+def test_shaft_up_to_35(cat):
+    assert cat.check_value("shaft_diameter", "35") == (35.0, None)
+    assert cat.check_value("shaft_diameter", "35,5")[1]
+    # Blender обрезает значение по пределу входа — предел в модели должен быть не уже, чем у поля
+    import json
+    from types import SimpleNamespace as NS
+    from app.engine.worker import BlenderShell
+    cfg = json.loads((ROOT / "app/config/params.json").read_text(encoding="utf-8"))["engine"]
+    p = cat.get("shaft_diameter")
+    item = NS(identifier="Socket_13", min_value=25.0, max_value=34.0)
+    group = NS(interface=NS(items_tree=[item]))
+    BlenderShell._widen_limits(NS(cfg=cfg, mod=None, extra={"mount": NS(node_group=group)}))
+    assert item.min_value <= p.min and item.max_value >= p.max
+
+
+def test_assembly_loads(tmp_path):
+    from app.core import assembly
+    assert isinstance(assembly.load().steps, list)
+    f = tmp_path / "a.json"
+    f.write_text('{"subtitle": "x", "steps": [{"title": "Шаг", "text": "Текст"}]}', encoding="utf-8")
+    assert assembly.load(f).steps[0].title == "Шаг"
+    f.write_text("{", encoding="utf-8")
+    assert assembly.load(f).steps == []          # испорченный файл не роняет программу

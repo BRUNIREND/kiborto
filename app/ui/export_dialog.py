@@ -14,7 +14,7 @@ import numpy as np
 from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtWidgets import QComboBox, QFileDialog, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
-from app.core import settings as settings_store
+from app.core import assembly, settings as settings_store
 from app.export import print_profiles
 from app.export.threemf import build_objects, check_printer, write_3mf
 from app.ui import icons
@@ -126,6 +126,10 @@ class ExportDialog(OverlayDialog):
         self.message.hide()
         self.content.addWidget(self.message)
 
+        self._assembly = assembly.load()
+        self.assembly_btn = button("Как собрать", "Ghost", self._show_assembly)
+        self.assembly_btn.hide()
+        self.footer.addWidget(self.assembly_btn)
         self.footer.addStretch(1)
         self.close_btn = button("Отмена", "Secondary", self.force_close)
         self.footer.addWidget(self.close_btn)
@@ -249,10 +253,15 @@ class ExportDialog(OverlayDialog):
         self.message.setStyleSheet(f"color: {C.ERROR if error else C.TEXT};")
         self.message.show()
         self.go_btn.hide()
+        self.assembly_btn.setVisible(self._result is not None and bool(self._assembly.steps))
         self.close_btn.setText("Готово" if not error else "Закрыть")
         self.close_btn.setObjectName("Primary")
         self.close_btn.style().unpolish(self.close_btn)
         self.close_btn.style().polish(self.close_btn)
+
+    def _show_assembly(self) -> None:
+        from app.ui.dialogs import AssemblyDialog
+        AssemblyDialog(self, self._assembly).exec()
 
     def done(self, r):  # noqa: D401 — чистим временные файлы при любом закрытии
         self._finished = True

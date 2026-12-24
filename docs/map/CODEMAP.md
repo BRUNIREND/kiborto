@@ -1,6 +1,6 @@
 # CODEMAP — Kiborto
 
-Сгенерировано `scripts/dev/build_map.py` — ветка `feature/blender-engine-ui`, коммит `1e44fb2`, 2026-12-24. 32 модулей, 5868 строк. Не править руками: поправь код или `scripts/dev/map_extras.json` и перезапусти.
+Сгенерировано `scripts/dev/build_map.py` — ветка `feature/blender-engine-ui`, коммит `76d5f67`, 2026-12-24. 33 модулей, 6080 строк. Не править руками: поправь код или `scripts/dev/map_extras.json` и перезапусти.
 
 Окно (PySide6) и расчёт формы — разные процессы: `engine/client` запускает `engine/worker` (в сборке это тот же `main.py --geometry-worker`) и обменивается кадрами через stdin/stdout. Воркер открывает `assets/shell.blend` и отдаёт треугольники и результат проверки крепления. Поля врача, входы модели и проверка крепления описаны в `app/config/params.json`.
 
@@ -17,7 +17,7 @@
 
 ## Интерфейс
 
-### `app/ui/dialogs.py` — 250 стр.
+### `app/ui/dialogs.py` — 310 стр.
 Модальные окна: новый/открыть проект, подсказка замера, обучение, настройки.
 - class `NewProjectDialog` :24  
   методы: __init__, _error, _create, values
@@ -27,12 +27,14 @@
   методы: __init__
 - class `GuideDialog` :172 — Короткая инструкция по работе с программой.  
   методы: __init__
-- class `SettingsDialog` :213 — Технические настройки: путь к Blender, где лежат данные.  
+- class `AssemblyDialog` :216 — Как собрать оболочку и крепление после печати: шаги из app/config/assembly.json.  
+  методы: __init__, _picture
+- class `SettingsDialog` :273 — Технические настройки: путь к Blender, где лежат данные.  
   методы: __init__, _path_row
 - импортирует: core.params, core.repository, paths, ui.icons, ui.measure_diagram, ui.palette, ui.widgets
-- импортируют: devtools.screenshot_tour, ui.editor_screen, ui.main_window
+- импортируют: devtools.screenshot_tour, ui.editor_screen, ui.export_dialog, ui.main_window
 
-### `app/ui/editor_screen.py` — 310 стр.
+### `app/ui/editor_screen.py` — 311 стр.
 Редактор: панель параметров + 3D. Превью сразу, полное качество через 0,9 с, проверка крепления, выгрузка.
 - class `TopBar` :31  
   методы: __init__
@@ -41,14 +43,14 @@
 - импортирует: core.settings, core.fit, core.params, core.repository, core.session, engine.client, ui.icons, ui.dialogs, ui.export_dialog, ui.params_panel, ui.viewport, ui.widgets
 - импортируют: ui.main_window
 
-### `app/ui/export_dialog.py` — 260 стр.
+### `app/ui/export_dialog.py` — 269 стр.
 Окно выгрузки 3MF: выбор принтера → подготовка → проверка под принтер → сохранение.
 - class `StageRow` :29  
   методы: __init__, set
 - class `_Relay` :64
 - class `ExportDialog` :68 — Сначала врач выбирает принтер, потом start() запрашивает модель, on_mesh()/on_error() — от движка.  
-  методы: __init__, _reload, profile, _show_profile, _add_profile, start, on_mesh, _write, on_error, _on_written, _save_anyway, _save, _fail, _finish, done
-- импортирует: core.settings, export.print_profiles, export.threemf, ui.icons, ui.theme, ui.widgets
+  методы: __init__, _reload, profile, _show_profile, _add_profile, start, on_mesh, _write, on_error, _on_written, _save_anyway, _save, _fail, _finish, _show_assembly, done
+- импортирует: core.assembly, core.settings, export.print_profiles, export.threemf, ui.icons, ui.theme, ui.widgets, ui.dialogs
 - импортируют: devtools.screenshot_tour, ui.editor_screen
 
 ### `app/ui/icons.py` — 118 стр.
@@ -60,12 +62,12 @@ SVG-иконки и логотип.
 - импортирует: paths
 - импортируют: ui.dialogs, ui.editor_screen, ui.export_dialog, ui.main_window, ui.params_panel, ui.start_screen, ui.viewport, ui.widgets
 
-### `app/ui/main_window.py` — 185 стр.
+### `app/ui/main_window.py` — 187 стр.
 Главное окно: стартовый экран ↔ редактор; поднимает модуль расчёта и базу.
 - class `EngineBridge` :28 — Переносит события движка из фоновых потоков в поток интерфейса.
 - class `MainWindow` :33  
   методы: __init__, _start_engine, _on_engine_event, engine_status, new_project, open_project, _open_editor, back_to_start, show_guide, show_settings, _modal, _confirm_leave, closeEvent
-- импортирует: core.settings, core.params, core.repository, core.session, engine.client, engine.locate, paths, ui.icons, ui.dialogs, ui.editor_screen, ui.start_screen, ui.widgets
+- импортирует: core.assembly, core.settings, core.params, core.repository, core.session, engine.client, engine.locate, paths, ui.icons, ui.dialogs, ui.editor_screen, ui.start_screen, ui.widgets
 - импортируют: main.py
 - при работе/сборке: → PySide6 (окно)
 
@@ -108,11 +110,11 @@ SVG-иконки и логотип.
 - импортирует: paths, ui.palette
 - импортируют: main.py, ui.export_dialog, ui.measure_diagram, ui.viewport, ui.widgets
 
-### `app/ui/viewport.py` — 419 стр.
+### `app/ui/viewport.py` — 449 стр.
 3D на PyVista/VTK: оболочка и крепление, легенда, индикатор расчёта, подсветка проблемного сечения.
 - `_rgb()` :32
 - class `ViewportCard` :37  
-  методы: __init__, _init_plotter, _add_orientation_cube, _update_shadow, set_mesh, set_xray, show_section, clear_section, _poly, _update_floor, reset_view, zoom, set_busy, set_quality, _set_status, set_status_error, is_busy, set_demo, show_message, has_model, close_plotter
+  методы: __init__, _init_plotter, _add_orientation_cube, _update_shadow, set_mesh, set_fit_problem, _apply_xray, show_section, clear_section, _poly, _update_floor, reset_view, zoom, set_busy, set_quality, _set_status, set_status_error, is_busy, set_demo, show_message, has_model, close_plotter
 - импортирует: ui.icons, ui.theme, ui.widgets
 - импортируют: ui.editor_screen
 - при работе/сборке: → PyVista / VTK (рендер)
@@ -148,6 +150,14 @@ SVG-иконки и логотип.
 - импортируют: devtools.screenshot_tour, ui.dialogs, ui.editor_screen, ui.export_dialog, ui.main_window, ui.params_panel, ui.start_screen, ui.viewport
 
 ## Ядро
+
+### `app/core/assembly.py` — 35 стр.
+Инструкция по сборке из assembly.json: шаги для окна «Как собрать».
+- class `AssemblyStep` :17
+- class `Assembly` :24
+- `load()` :29
+- импортирует: paths
+- импортируют: devtools.screenshot_tour, ui.export_dialog, ui.main_window, tests.test_core
 
 ### `app/core/fit.py` — 77 стр.
 Текст для врача по проверке «крепление помещается».
@@ -207,7 +217,7 @@ SVG-иконки и логотип.
 - `logs_dir()` :48
 - `database_path()` :54
 - `settings_path()` :58
-- импортируют: main.py, core.params, core.settings, engine.locate, export.print_profiles, ui.dialogs, ui.icons, ui.main_window, ui.measure_diagram, ui.theme, tests.test_core
+- импортируют: main.py, core.assembly, core.params, core.settings, engine.locate, export.print_profiles, ui.dialogs, ui.icons, ui.main_window, ui.measure_diagram, ui.theme, tests.test_core
 
 ## Движок
 
@@ -254,7 +264,7 @@ SVG-иконки и логотип.
 - `unpack_mesh()` :91
 - импортируют: engine.client, engine.fake_worker, engine.worker, tests.test_core
 
-### `app/engine/worker.py` — 506 стр.
+### `app/engine/worker.py` — 523 стр.
 Воркер внутри Blender: ставит входы модели, считает оболочку и крепление, fit_check, отдаёт треугольники.
 - `_args()` :22
 - `main()` :34
@@ -262,10 +272,10 @@ SVG-иконки и логотип.
 - `set_modifier_input()` :108 — Записывает вход Geometry Nodes. Возвращает False, если такого входа нет.
 - `get_modifier_input()` :130
 - class `BlenderShell` :142 — Обёртка над объектом с модификатором Geometry Nodes.  
-  методы: __init__, input_names, _apply_quality, build, _eval_parts, _set_input
-- `_referenced_objects()` :375 — Имена объектов, без которых модель посчитается неправильно: резаки и опоры из узлов
-- `section_points()` :406 — Точки пересечения сетки плоскостью Z = z (концы отрезков сечения).
-- `fit_check()` :425 — Помещается ли крепление внутрь оболочки.
+  методы: __init__, _widen_limits, input_names, _apply_quality, build, _eval_parts, _set_input
+- `_referenced_objects()` :392 — Имена объектов, без которых модель посчитается неправильно: резаки и опоры из узлов
+- `section_points()` :423 — Точки пересечения сетки плоскостью Z = z (концы отрезков сечения).
+- `fit_check()` :442 — Помещается ли крепление внутрь оболочки.
 - импортирует: engine.protocol
 - импортируют: main.py, devtools.probe_quality, devtools.scan_limits, engine.fake_worker, tests.test_core
 - при работе/сборке: → shell.blend (открывает модель); → Blender bpy 5.2 (считает геометрию); → params.json (engine: объекты, входы, качество, fit_check); ← engine.client (запускает процессом, кадры через stdin/stdout); ← engine.locate (выбирает способ запуска); ← main.py (режим --geometry-worker в сборке)
@@ -314,21 +324,21 @@ SVG-иконки и логотип.
 - импортирует: core.fit, core.params, engine.worker, engine.locate
 - при работе/сборке: ← probe_quality.bat (запуск в Blender)
 
-### `app/devtools/scan_limits.py` — 210 стр.
+### `app/devtools/scan_limits.py` — 223 стр.
 Поиск безопасных границ параметров на настоящей модели в Blender.
 - `edge_defects()` :23
 - `self_hits()` :29 — Число пар пересекающихся треугольников без общих вершин.
 - `section_shape()` :42 — Худшее по высоте отношение «вылет стенки от центра сечения / радиус круга того же обхвата».
 - `run_inside_blender()` :57
-- `main()` :189
+- `main()` :202
 - импортирует: engine.worker, core.fit, core.params, engine.locate, export.threemf
 
-### `app/devtools/screenshot_tour.py` — 337 стр.
+### `app/devtools/screenshot_tour.py` — 357 стр.
 Фототур: приложение само проходит экраны и снимает скриншоты.
 - `prepare_data_dir()` :30 — Временная папка данных — вызывать до создания главного окна.
 - class `Tour` :37  
-  методы: __init__, run, next, later, shot, seed, start, new_dialog, open_dialog, guide, settings_dialog, editor_loading, toast, editor, wait_model, editor_shot, live_edit, editor_live, hint, all_hints, errors, advanced, fit_fail, fit_shot, fit_place, fit_restore, export_confirm, unsaved, export_run, wait_export, final_quality, wait_idle, finish
-- импортирует: core.session, ui.dialogs, ui.widgets, ui.export_dialog
+  методы: __init__, run, next, later, shot, seed, start, new_dialog, open_dialog, guide, settings_dialog, editor_loading, toast, editor, wait_model, editor_shot, live_edit, editor_live, hint, all_hints, errors, advanced, assembly, show_mount, fit_fail, fit_shot, fit_place, fit_restore, export_confirm, unsaved, export_run, wait_export, final_quality, wait_idle, finish
+- импортирует: core.session, ui.dialogs, ui.widgets, core.assembly, ui.export_dialog
 - импортируют: main.py
 
 ## Тесты
@@ -378,7 +388,7 @@ SVG-иконки и логотип.
 - `test_fit_headline_and_span()` :13
 - импортирует: ui.palette, core.fit
 
-### `tests/test_core.py` — 319 стр.
+### `tests/test_core.py` — 344 стр.
 Тесты: каталог, сессия, база, STL, протокол, воркер на поддельном bpy, проверка крепления.
 - `cat()` :21
 - `test_catalog_loads()` :25
@@ -398,7 +408,9 @@ SVG-иконки и логотип.
 - `test_print_profile_import()` :273
 - `test_hint_images_unique_and_simple()` :294 — У каждого параметра свой рисунок, и в нём только то, что умеет QtSvg.
 - `test_hint_mark_needs_confirmed_height()` :311
-- импортирует: core.params, core.session, core.repository, engine.protocol, engine.fake_worker, engine.worker, core.fit, export.threemf, engine.locate, engine.client, export.print_profiles, paths
+- `test_shaft_up_to_35()` :322
+- `test_assembly_loads()` :337
+- импортирует: core.params, core.session, core.repository, engine.protocol, engine.fake_worker, engine.worker, core.fit, export.threemf, engine.locate, engine.client, export.print_profiles, paths, core.assembly
 - при работе/сборке: → tests.fake_bpy.bpy (подменяет bpy)
 
 ## Файлы, программы и сборка вне кода

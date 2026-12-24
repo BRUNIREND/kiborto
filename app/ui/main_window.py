@@ -9,7 +9,7 @@ from PySide6.QtCore import QObject, QSize, Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QMainWindow, QStackedWidget
 
-from app.core import settings as settings_store
+from app.core import assembly, settings as settings_store
 from app.core.params import ParamCatalog
 from app.core.repository import ProjectRepository
 from app.core.session import ProjectSession
@@ -17,7 +17,7 @@ from app.engine.client import GeometryEngine
 from app.engine.locate import EngineNotFound, locate
 from app.paths import database_path, resource
 from app.ui import icons
-from app.ui.dialogs import GuideDialog, HintDialog, NewProjectDialog, OpenProjectDialog, SettingsDialog
+from app.ui.dialogs import AssemblyDialog, GuideDialog, HintDialog, NewProjectDialog, OpenProjectDialog, SettingsDialog
 from app.ui.editor_screen import EditorScreen
 from app.ui.start_screen import StartScreen
 from app.ui.widgets import MessageDialog
@@ -137,7 +137,9 @@ class MainWindow(QMainWindow):
             self.stack.setCurrentWidget(self.start)
 
     def show_guide(self) -> None:
-        dlg = GuideDialog(self, self.catalog)
+        plan = assembly.load()
+        dlg = GuideDialog(self, self.catalog, with_assembly=bool(plan.steps))
+        dlg.assemblyRequested.connect(lambda: AssemblyDialog(dlg, plan).exec())
         dlg.hintRequested.connect(lambda pid: HintDialog(dlg, self.catalog.get(pid)).exec())
         self._modal(dlg)
 

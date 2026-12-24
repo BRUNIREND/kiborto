@@ -6,15 +6,15 @@ from __future__ import annotations
 from typing import List, Optional
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QStandardItem, QStandardItemModel
+from PySide6.QtGui import QPixmap, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
-    QAbstractItemView, QFileDialog, QGridLayout, QHBoxLayout, QHeaderView, QLineEdit,
-    QPlainTextEdit, QTableView, QVBoxLayout,
+    QAbstractItemView, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
+    QPlainTextEdit, QScrollArea, QTableView, QVBoxLayout, QWidget,
 )
 
 from app.core.params import ParamCatalog, ParamDef
 from app.core.repository import ProjectRecord, ProjectRepository
-from app.paths import database_path, logs_dir
+from app.paths import database_path, logs_dir, resource
 from app.ui import icons
 from app.ui.measure_diagram import MeasureDiagram
 from app.ui.palette import C
@@ -172,6 +172,7 @@ class HintDialog(OverlayDialog):
 class GuideDialog(OverlayDialog):
     """Короткая инструкция по работе с программой."""
     hintRequested = Signal(str)
+    assemblyRequested = Signal()
 
     STEPS = [
         ("Создайте проект", "Нажмите «Новый проект» и укажите ФИО пациента."),
@@ -181,7 +182,7 @@ class GuideDialog(OverlayDialog):
         ("Сохраните и выгрузите", "«Сохранить проект» (Ctrl+S) — в базу. «Выгрузить 3MF» (Ctrl+E) — файл для печати."),
     ]
 
-    def __init__(self, parent, catalog: ParamCatalog):
+    def __init__(self, parent, catalog: ParamCatalog, with_assembly: bool = False):
         super().__init__(parent, "Обучение и подсказки", "Как работать с программой", width=600)
         grid = QGridLayout()
         grid.setHorizontalSpacing(14)
@@ -206,8 +207,67 @@ class GuideDialog(OverlayDialog):
             b.clicked.connect(lambda _=False, pid=p.id: self.hintRequested.emit(pid))
             hints.addWidget(b, i // 2, i % 2)
         self.content.addLayout(hints)
+        if with_assembly:
+            self.footer.addWidget(button("Как собрать", "Ghost", self.assemblyRequested.emit))
         self.footer.addStretch(1)
         self.footer.addWidget(button("Закрыть", "Primary", self.accept))
+
+
+class AssemblyDialog(OverlayDialog):
+    """Как собрать оболочку и крепление после печати: шаги из app/config/assembly.json."""
+
+    IMAGE_W = 220
+
+    def __init__(self, parent, data):
+        super().__init__(parent, "Как собрать", data.subtitle, width=680)
+        page = QWidget()
+        page.setObjectName("ScrollPage")
+        grid = QGridLayout(page)
+        grid.setContentsMargins(0, 0, 10, 0)
+        grid.setHorizontalSpacing(14)
+        grid.setVerticalSpacing(16)
+        grid.setColumnStretch(1, 1)
+        for i, step in enumerate(data.steps):
+            num = label(str(i + 1), "StepNum")
+            num.setAlignment(Qt.AlignCenter)
+            num.setFixedSize(26, 26)
+            grid.addWidget(num, i, 0, Qt.AlignTop)
+            box = QVBoxLayout()
+            box.setSpacing(2)
+            box.addWidget(label(step.title, "FieldLabel", wrap=True))
+            if step.text:
+                box.addWidget(label(step.text, "HintText", wrap=True))
+            box.addStretch(1)
+            grid.addLayout(box, i, 1)
+            pic = self._picture(step.image)
+            if pic is not None:
+                grid.addWidget(pic, i, 2, Qt.AlignTop)
+        grid.setRowStretch(len(data.steps), 1)
+        area = QScrollArea()
+        area.setWidgetResizable(True)
+        area.setFrameShape(QFrame.NoFrame)
+        area.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        area.setStyleSheet("QScrollArea, #ScrollPage { background: transparent; }")
+        area.setWidget(page)
+        width = 680 - 52 - 10
+        need = grid.heightForWidth(width) if grid.hasHeightForWidth() else page.sizeHint().height()
+        area.setFixedHeight(min(max(need, 120) + 8, max(260, parent.window().height() - 260)))
+        self.content.addWidget(area)
+        self.footer.addStretch(1)
+        self.footer.addWidget(button("Закрыть", "Primary", self.accept))
+
+    def _picture(self, image: str):
+        path = resource(image) if image else None
+        if path is None or not path.is_file():
+            return None
+        pm = QPixmap(str(path))
+        if pm.isNull():
+            return None
+        pm = pm.scaledToWidth(self.IMAGE_W * 2, Qt.SmoothTransformation)
+        pm.setDevicePixelRatio(2.0)
+        pic = QLabel()
+        pic.setPixmap(pm)
+        return pic
 
 
 class SettingsDialog(OverlayDialog):

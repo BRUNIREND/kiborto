@@ -45,7 +45,7 @@ class Tour(QObject):
                       self.settings_dialog, self.editor_loading, self.editor,
                       self.wait_model, self.editor_shot, self.live_edit,
                       self.wait_model, self.editor_live, self.hint, self.all_hints, self.errors,
-                      self.advanced, self.fit_fail, self.wait_model, self.fit_shot, self.fit_place, self.fit_restore,
+                      self.advanced, self.assembly, self.show_mount, self.fit_fail, self.wait_model, self.fit_shot, self.fit_place, self.fit_restore,
                       self.wait_model, self.export_confirm,
                       self.unsaved, self.toast, self.export_run, self.wait_export, self.finish]
 
@@ -238,6 +238,26 @@ class Tour(QObject):
     def advanced(self):
         self.w.editor.panel.adv_toggle.setChecked(True)
         QTimer.singleShot(400, lambda: (self.shot("14_advanced"), self.later(200)))
+
+    def assembly(self):
+        """Инструкция по сборке. Пока её нет — на пробных шагах, чтобы проверить окно."""
+        from app.core import assembly
+        from app.ui.dialogs import AssemblyDialog
+        data = assembly.load()
+        if not data.steps:
+            pic = "assets/hints/shaft_length.svg"
+            data = assembly.Assembly("Пробный текст для проверки окна", [
+                assembly.AssemblyStep(f"Пробный шаг {i}", "Текст шага. " * (4 + 5 * (i % 3)), pic if i % 2 else "")
+                for i in range(1, 7)])
+        dlg = AssemblyDialog(self.w.editor, data)
+        dlg.show()
+        QTimer.singleShot(500, lambda: (self.shot("18_assembly", dlg), dlg.done(0), self.later(400)))
+
+    def show_mount(self):
+        """Переключатель «Показать крепление»: видно деталь внутри прозрачной оболочки."""
+        vp = self.w.editor.viewport
+        vp.mount_toggle.setChecked(True)
+        QTimer.singleShot(400, lambda: (self.shot("19_show_mount"), vp.mount_toggle.setChecked(False), self.later(300)))
 
     def fit_fail(self):
         """Худая щиколотка — крепление не помещается, панель показывает проблему."""
