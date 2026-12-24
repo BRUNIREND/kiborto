@@ -240,18 +240,14 @@ class Tour(QObject):
         QTimer.singleShot(400, lambda: (self.shot("14_advanced"), self.later(200)))
 
     def assembly(self):
-        """Инструкция по сборке. Пока её нет — на пробных шагах, чтобы проверить окно."""
+        """Инструкция по сборке: окно целиком и вся страница с шагами."""
         from app.core import assembly
         from app.ui.dialogs import AssemblyDialog
-        data = assembly.load()
-        if not data.steps:
-            pic = "assets/hints/shaft_length.svg"
-            data = assembly.Assembly("Пробный текст для проверки окна", [
-                assembly.AssemblyStep(f"Пробный шаг {i}", "Текст шага. " * (4 + 5 * (i % 3)), pic if i % 2 else "")
-                for i in range(1, 7)])
-        dlg = AssemblyDialog(self.w.editor, data)
+        dlg = AssemblyDialog(self.w.editor, assembly.load())
         dlg.show()
-        QTimer.singleShot(500, lambda: (self.shot("18_assembly", dlg), dlg.done(0), self.later(400)))
+        QTimer.singleShot(500, lambda: (self.shot("18_assembly", dlg),
+                                        dlg.area.widget().grab().save(str(self.out / "18_assembly_page.png")),
+                                        dlg.done(0), self.later(400)))
 
     def show_mount(self):
         """Переключатель «Показать крепление»: видно деталь внутри прозрачной оболочки."""

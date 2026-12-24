@@ -92,14 +92,16 @@ def build_objects(vertices, triangles, meta: dict, spec: dict, scale: float, wit
         offset, got = n, {}
         for name, count in parts.get("items") or []:
             if name in want:
-                got[name] = PrintObject(want[name]["name"], want[name]["material"], v, triangles[offset:offset + count])
+                got[name] = PrintObject(want[name]["name"], want[name]["material"], v, triangles[offset:offset + count],
+                                        plate=want[name].get("plate", 0))
             offset += count
         missing = [p["name"] for p in spec["mount"] if p["object"] not in got]
         if missing:
             raise ValueError("в модели нет деталей: " + ", ".join(missing))
         out = [got[p["object"]] for p in spec["mount"]]
-    out.append(PrintObject(spec["shell"]["name"], spec["shell"]["material"], v, triangles[:n], plate=1 if out else 0))
-    return out
+    out.append(PrintObject(spec["shell"]["name"], spec["shell"]["material"], v, triangles[:n],
+                           plate=spec["shell"].get("plate", 1) if out else 0))
+    return sorted(out, key=lambda o: o.plate)
 
 
 def mesh_problems(objects: Sequence[PrintObject]) -> List[str]:
@@ -126,17 +128,23 @@ def check_printer(objects: Sequence[PrintObject], profile: PrintProfile) -> List
 
 
 def _positions(objects: Sequence[PrintObject], bed) -> List[np.ndarray]:
-    """Центры объектов. Один объект — в середине стола, несколько — по сетке."""
+    """Центры объектов. Один объект — в середине стола, несколько — по сетке; мелочь — кучно
+    в середине, чтобы сопло не тянуло нити через весь стол. Столы — рядами, как в слайсере."""
     out: List[np.ndarray] = [np.zeros(3) for _ in objects]
     x0, y0, w, d = bed
-    for plate in sorted({o.plate for o in objects}):
+    used = sorted({o.plate for o in objects})
+    across = int(np.ceil(np.sqrt(len(used))))
+    for number, plate in enumerate(used):
+        px, py = number % across * w * PLATE_GAP, -(number // across) * d * PLATE_GAP
         idx = [i for i, o in enumerate(objects) if o.plate == plate]
         cols = int(np.ceil(np.sqrt(len(idx))))
         rows = int(np.ceil(len(idx) / cols))
+        big = max(max(objects[i].size[:2]) for i in idx)
+        cw, cd = (30.0, 30.0) if big <= 20 else (w / cols, d / rows)
         for k, i in enumerate(idx):
             c, r = k % cols, k // cols
-            out[i] = np.array([x0 + w * (c + 0.5) / cols + plate * w * PLATE_GAP,
-                               y0 + d * (r + 0.5) / rows, objects[i].size[2] / 2])
+            out[i] = np.array([x0 + w / 2 + cw * (c - (cols - 1) / 2) + px,
+                               y0 + d / 2 + cd * (r - (rows - 1) / 2) + py, objects[i].size[2] / 2])
     return out
 
 

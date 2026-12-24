@@ -3,6 +3,7 @@
 обучение, настройки."""
 from __future__ import annotations
 
+import logging
 from typing import List, Optional
 
 from PySide6.QtCore import Qt, Signal
@@ -19,6 +20,8 @@ from app.ui import icons
 from app.ui.measure_diagram import MeasureDiagram
 from app.ui.palette import C
 from app.ui.widgets import OverlayDialog, button, label, separator, set_prop
+
+log = logging.getLogger("dialogs")
 
 
 class NewProjectDialog(OverlayDialog):
@@ -216,16 +219,16 @@ class GuideDialog(OverlayDialog):
 class AssemblyDialog(OverlayDialog):
     """Как собрать оболочку и крепление после печати: шаги из app/config/assembly.json."""
 
-    IMAGE_W = 220
+    WIDTH, IMAGE_W = 800, 680          # на рисунках подписи — мельче показывать нельзя
 
     def __init__(self, parent, data):
-        super().__init__(parent, "Как собрать", data.subtitle, width=680)
+        super().__init__(parent, "Как собрать", data.subtitle, width=self.WIDTH)
         page = QWidget()
         page.setObjectName("ScrollPage")
         grid = QGridLayout(page)
         grid.setContentsMargins(0, 0, 10, 0)
         grid.setHorizontalSpacing(14)
-        grid.setVerticalSpacing(16)
+        grid.setVerticalSpacing(26)
         grid.setColumnStretch(1, 1)
         for i, step in enumerate(data.steps):
             num = label(str(i + 1), "StepNum")
@@ -233,15 +236,18 @@ class AssemblyDialog(OverlayDialog):
             num.setFixedSize(26, 26)
             grid.addWidget(num, i, 0, Qt.AlignTop)
             box = QVBoxLayout()
-            box.setSpacing(2)
-            box.addWidget(label(step.title, "FieldLabel", wrap=True))
+            box.setSpacing(4)
+            box.addWidget(label(step.title, "HintHeading", wrap=True))
             if step.text:
                 box.addWidget(label(step.text, "HintText", wrap=True))
-            box.addStretch(1)
+            for picture in step.images:
+                pic = self._picture(picture)
+                if pic is not None:
+                    box.addSpacing(4)
+                    box.addWidget(pic)
+                    if picture.caption:
+                        box.addWidget(label(picture.caption, "MutedSmall", wrap=True))
             grid.addLayout(box, i, 1)
-            pic = self._picture(step.image)
-            if pic is not None:
-                grid.addWidget(pic, i, 2, Qt.AlignTop)
         grid.setRowStretch(len(data.steps), 1)
         area = QScrollArea()
         area.setWidgetResizable(True)
@@ -249,24 +255,25 @@ class AssemblyDialog(OverlayDialog):
         area.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         area.setStyleSheet("QScrollArea, #ScrollPage { background: transparent; }")
         area.setWidget(page)
-        width = 680 - 52 - 10
-        need = grid.heightForWidth(width) if grid.hasHeightForWidth() else page.sizeHint().height()
-        area.setFixedHeight(min(max(need, 120) + 8, max(260, parent.window().height() - 260)))
+        area.setFixedHeight(min(max(page.sizeHint().height(), 120) + 8, max(260, parent.window().height() - 230)))
+        self.area = area
         self.content.addWidget(area)
+        self.footer.addWidget(label(f"Шагов: {len(data.steps)}. Листайте колесом мыши", "Muted"))
         self.footer.addStretch(1)
         self.footer.addWidget(button("Закрыть", "Primary", self.accept))
 
-    def _picture(self, image: str):
-        path = resource(image) if image else None
-        if path is None or not path.is_file():
-            return None
-        pm = QPixmap(str(path))
+    def _picture(self, picture):
+        path = resource(picture.file)
+        pm = QPixmap(str(path)) if path.is_file() else QPixmap()
         if pm.isNull():
+            log.warning("Нет рисунка сборки: %s", picture.file)
             return None
-        pm = pm.scaledToWidth(self.IMAGE_W * 2, Qt.SmoothTransformation)
-        pm.setDevicePixelRatio(2.0)
+        ratio = 2.0
+        pm = pm.scaledToWidth(int(self.IMAGE_W * ratio), Qt.SmoothTransformation)
+        pm.setDevicePixelRatio(ratio)
         pic = QLabel()
         pic.setPixmap(pm)
+        pic.setAccessibleName(picture.caption)
         return pic
 
 

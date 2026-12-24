@@ -111,7 +111,7 @@ class ExportDialog(OverlayDialog):
         texts = QVBoxLayout()
         texts.setSpacing(0)
         texts.addWidget(label("Добавить детали крепления", "ParamLabel"))
-        texts.addWidget(label("Основание, створка, рычаг и скоба — на отдельном столе", "MutedSmall", wrap=True))
+        texts.addWidget(label("Крепление из PETG и четыре вставки из TPU — на отдельных столах", "MutedSmall", wrap=True))
         mount_row.addLayout(texts, 1)
         mount_row.addWidget(self.mount, 0, Qt.AlignVCenter)
         opt.addLayout(mount_row)

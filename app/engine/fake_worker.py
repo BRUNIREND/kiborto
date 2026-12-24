@@ -77,22 +77,24 @@ def build_demo(inputs: dict, segments: int = 96, rows: int = 60):
     return verts.astype(np.float32), np.array(faces, dtype=np.int32)
 
 
-MOUNT_PARTS = ("GN • Основание", "GN • Створка", "Кулачок • рычаг", "Кулачок • скоба")
+MOUNT_PARTS = ("GN • Основание", "GN • Створка", "Кулачок • рычаг", "Кулачок • скоба",
+               "Pad_A", "Pad_B", "Pad_C", "Pad_D")
 AXIS = (-0.0088, 0.0)      # ось штанги в плане, как в .blend
 
 
 def build_mount(inputs: dict, segments: int = 48):
     """Упрощённое крепление: кольцо (внутренний Ø = штанга + 3,8 мм, стенка 4,7 мм, высота 20 мм)
-    из четырёх замкнутых слоёв — по числу печатаемых деталей."""
+    из замкнутых слоёв — по числу печатаемых деталей."""
     inner = (float(inputs.get("mount:Socket_13", 33.0)) + 3.8) / 2000.0
     outer = inner + 0.0047
     zc = float(inputs.get("mount:Socket_6", 65.0)) / 1000.0
     t = np.linspace(0, 2 * np.pi, segments, endpoint=False)
     n, rings, f = segments, [], []
-    for layer in range(4):
-        z0 = zc - 0.01 + layer * 0.005
+    step = 0.02 / len(MOUNT_PARTS)
+    for layer in range(len(MOUNT_PARTS)):
+        z0 = zc - 0.01 + layer * step
         for r in (outer, inner):
-            for z in (z0, z0 + 0.005):
+            for z in (z0, z0 + step):
                 rings.append(np.stack([AXIS[0] + r * np.cos(t), AXIS[1] + r * np.sin(t), np.full_like(t, z)], 1))
         base = layer * 4
         for a, b in ((0, 1), (3, 2), (1, 3), (2, 0)):       # полосы между кольцами слоя
@@ -129,7 +131,7 @@ def main(argv=None) -> int:
             mv, mf = build_mount(inputs)
             meta = {"elapsed_ms": round((time.perf_counter() - t0) * 1000, 1),
                     "quality": req.get("quality", "preview"), "warnings": [],
-                    "parts": {"shell_tris": int(len(f)), "items": [[n, int(len(q))] for n, q in zip(MOUNT_PARTS, np.array_split(mf, 4))]}}
+                    "parts": {"shell_tris": int(len(f)), "items": [[n, int(len(q))] for n, q in zip(MOUNT_PARTS, np.array_split(mf, len(MOUNT_PARTS)))]}}
             from app.engine.worker import fit_check
             meta["fit"] = fit_check(np, v.astype(np.float64), mv.astype(np.float64),
                                     {"shaft_axis_mm": [AXIS[0] * 1000, AXIS[1] * 1000], "gap_mm": 1.0},

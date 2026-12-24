@@ -88,31 +88,60 @@
       "_ring_comment": "Внутренний Ø кольца = Ø штанги (Socket_13) + 3,8 мм — так считает драйвер в .blend."
     },
     "print": {
-      "_comment": "Состав файла печати — как в «Файл печати.3mf» от моделлера (23.12.2026): стол 1 — крепление из PETG, стол 2 — оболочка из TPU. Ось, фиксатор (М3) и вкладыши в его файл не входят.",
+      "_comment": "Состав файла печати: стол 1 — крепление из PETG, стол 2 — оболочка из TPU (как в файле моделлера), стол 3 — четыре вставки из TPU: без них крепление не собрать (инструкция по сборке, шаг 4). Ось и фиксатор — покупные болт и гайка М3.",
       "shell": {
         "name": "Косметическая оболочка",
-        "material": "TPU"
+        "material": "TPU",
+        "plate": 1
       },
       "mount": [
         {
           "object": "GN • Основание",
           "name": "Крепление — основание",
-          "material": "PETG"
+          "material": "PETG",
+          "plate": 0
         },
         {
           "object": "GN • Створка",
           "name": "Крепление — створка",
-          "material": "PETG"
+          "material": "PETG",
+          "plate": 0
         },
         {
           "object": "Кулачок • рычаг",
           "name": "Крепление — рычаг",
-          "material": "PETG"
+          "material": "PETG",
+          "plate": 0
         },
         {
           "object": "Кулачок • скоба",
           "name": "Крепление — скоба",
-          "material": "PETG"
+          "material": "PETG",
+          "plate": 0
+        },
+        {
+          "object": "Pad_A",
+          "name": "Вставка TPU — 1",
+          "material": "TPU",
+          "plate": 2
+        },
+        {
+          "object": "Pad_B",
+          "name": "Вставка TPU — 2",
+          "material": "TPU",
+          "plate": 2
+        },
+        {
+          "object": "Pad_C",
+          "name": "Вставка TPU — 3",
+          "material": "TPU",
+          "plate": 2
+        },
+        {
+          "object": "Pad_D",
+          "name": "Вставка TPU — 4",
+          "material": "TPU",
+          "plate": 2
         }
       ]
     }

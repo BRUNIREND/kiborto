@@ -1,6 +1,6 @@
 {
  "meta": {
-  "commit": "3c23fa8",
+  "commit": "3df6282",
   "branch": "feature/blender-engine-ui",
   "date": "2026-12-24",
   "missing": []
@@ -35,9 +35,10 @@
    "label": "assembly",
    "file": "app/core/assembly.py",
    "layer": "core",
-   "loc": 35,
+   "loc": 43,
    "desc": "Инструкция по сборке из assembly.json: шаги для окна «Как собрать».",
    "symbols": [
+    "Picture",
     "AssemblyStep",
     "Assembly",
     "load"
@@ -149,7 +150,7 @@
    "label": "screenshot_tour",
    "file": "app/devtools/screenshot_tour.py",
    "layer": "devtools",
-   "loc": 360,
+   "loc": 356,
    "desc": "Фототур: приложение само проходит экраны и снимает скриншоты.",
    "symbols": [
     "prepare_data_dir",
@@ -174,7 +175,7 @@
    "label": "fake_worker",
    "file": "app/engine/fake_worker.py",
    "layer": "engine",
-   "loc": 146,
+   "loc": 148,
    "desc": "Демо-воркер без Blender: упрощённая оболочка и кольцо (для тестов и интерфейса).",
    "symbols": [
     "build_demo",
@@ -255,7 +256,7 @@
    "label": "threemf",
    "file": "app/export/threemf.py",
    "layer": "export",
-   "loc": 230,
+   "loc": 238,
    "desc": "Запись 3MF: объекты, столы, материалы; проверка под принтер, заделка мелких дырок.",
    "symbols": [
     "PrintObject",
@@ -291,7 +292,7 @@
    "label": "dialogs",
    "file": "app/ui/dialogs.py",
    "layer": "ui",
-   "loc": 310,
+   "loc": 317,
    "desc": "Модальные окна: новый/открыть проект, подсказка замера, обучение, настройки.",
    "symbols": [
     "NewProjectDialog",
@@ -511,7 +512,7 @@
    "label": "test_core",
    "file": "tests/test_core.py",
    "layer": "tests",
-   "loc": 352,
+   "loc": 358,
    "desc": "Тесты: каталог, сессия, база, STL, протокол, воркер на поддельном bpy, проверка крепления.",
    "symbols": [
     "cat",

@@ -219,7 +219,7 @@ def _demo_objects(cat, with_mount=True, **kw):
     inputs = cat.engine_inputs(dict(cat.defaults(), **kw))
     v, f = build_demo(inputs)
     mv, mf = build_mount(inputs)
-    meta = {"parts": {"shell_tris": len(f), "items": [[n, len(q)] for n, q in zip(MOUNT_PARTS, np.array_split(mf, 4))]}}
+    meta = {"parts": {"shell_tris": len(f), "items": [[n, len(q)] for n, q in zip(MOUNT_PARTS, np.array_split(mf, len(MOUNT_PARTS)))]}}
     return build_objects(np.vstack([v, mv]), np.vstack([f, mf + len(v)]), meta, cat.engine.print_spec, 1000.0, with_mount)
 
 
@@ -231,19 +231,21 @@ def test_3mf_project(cat, tmp_path):
     from app.export.threemf import check_printer, write_3mf
     prof = next(p for p in pp.load_all() if p.id == "flashforge_ad5x")
     objs = _demo_objects(cat)
-    assert [o.plate for o in objs] == [0, 0, 0, 0, 1] and check_printer(objs, prof) == []
+    assert [o.plate for o in objs] == [0, 0, 0, 0, 1, 2, 2, 2, 2] and check_printer(objs, prof) == []
     path = tmp_path / "файл печати.3mf"
     write_3mf(path, objs, prof)
     with zipfile.ZipFile(path) as z:
         root = ET.fromstring(z.read("3D/3dmodel.model"))
         items = root.findall(".//{*}build/{*}item")
         xs = [float(i.get("transform").split()[9]) for i in items]
-        assert len(items) == 5 and max(xs[:4]) < 220 and 264 < xs[4] < 484      # второй стол
+        assert len(items) == 9 and max(xs[:4]) < 220 and 264 < xs[4] < 484      # второй стол
+        ys = [float(i.get("transform").split()[10]) for i in items]
+        assert all(-264 < y < -44 for y in ys[5:]) and max(xs[5:]) < 220             # третий — во втором ряду
         assert json.loads(z.read("Metadata/project_settings.config")) == prof.settings
         conf = ET.fromstring(z.read("Metadata/model_settings.config"))
         ext = [o.find("metadata[@key='extruder']").get("value") for o in conf.findall("object")]
-        assert ext == ["1", "1", "1", "1", "2"]                                   # PETG и TPU из профиля
-        assert [len(p.findall("model_instance")) for p in conf.findall("plate")] == [4, 1]
+        assert ext == ["1"] * 4 + ["2"] * 5                                   # PETG и TPU из профиля
+        assert [len(p.findall("model_instance")) for p in conf.findall("plate")] == [4, 1, 4]
         ids = {o.get("id") for o in conf.findall("object")}
         assert ids == {i.get("objectid") for i in items}
         for c in root.iter("{http://schemas.microsoft.com/3dmanufacturing/core/2015/02}component"):
@@ -265,7 +267,7 @@ def test_3mf_universal(cat, tmp_path):
     with zipfile.ZipFile(tmp_path / "u.3mf") as z:
         assert not any(n.startswith("Metadata") for n in z.namelist())
         root = ET.fromstring(z.read("3D/3dmodel.model"))
-    assert root.get("unit") == "millimeter" and len(root.findall(".//{*}object")) == 5
+    assert root.get("unit") == "millimeter" and len(root.findall(".//{*}object")) == 9
     assert len(root.findall(".//{*}triangle")) == sum(len(o.triangles) for o in objs)
     assert check_printer(objs, UNIVERSAL_PROFILE) == []
 
@@ -336,7 +338,11 @@ def test_shaft_up_to_35(cat):
 
 def test_assembly_loads(tmp_path):
     from app.core import assembly
-    assert isinstance(assembly.load().steps, list)
+    from app.paths import resource
+    plan = assembly.load()
+    assert len(plan.steps) == 6
+    for step in plan.steps:
+        assert step.text and step.images and all(resource(p.file).is_file() for p in step.images), step.title
     f = tmp_path / "a.json"
     f.write_text('{"subtitle": "x", "steps": [{"title": "Шаг", "text": "Текст"}]}', encoding="utf-8")
     assert assembly.load(f).steps[0].title == "Шаг"

@@ -1,6 +1,6 @@
 # CODEMAP — Kiborto
 
-Сгенерировано `scripts/dev/build_map.py` — ветка `feature/blender-engine-ui`, коммит `3c23fa8`, 2026-12-24. 33 модулей, 6111 строк. Не править руками: поправь код или `scripts/dev/map_extras.json` и перезапусти.
+Сгенерировано `scripts/dev/build_map.py` — ветка `feature/blender-engine-ui`, коммит `3df6282`, 2026-12-24. 33 модулей, 6138 строк. Не править руками: поправь код или `scripts/dev/map_extras.json` и перезапусти.
 
 Окно (PySide6) и расчёт формы — разные процессы: `engine/client` запускает `engine/worker` (в сборке это тот же `main.py --geometry-worker`) и обменивается кадрами через stdin/stdout. Воркер открывает `assets/shell.blend` и отдаёт треугольники и результат проверки крепления. Поля врача, входы модели и проверка крепления описаны в `app/config/params.json`.
 
@@ -17,19 +17,19 @@
 
 ## Интерфейс
 
-### `app/ui/dialogs.py` — 310 стр.
+### `app/ui/dialogs.py` — 317 стр.
 Модальные окна: новый/открыть проект, подсказка замера, обучение, настройки.
-- class `NewProjectDialog` :24  
+- class `NewProjectDialog` :27  
   методы: __init__, _error, _create, values
-- class `OpenProjectDialog` :67  
+- class `OpenProjectDialog` :70  
   методы: __init__, _reload, _update_status, selected
-- class `HintDialog` :141 — Подсказка «?»: рисунок, чем мерить, где и как. mark — где поставить метку (для 45 % и 75 %).  
+- class `HintDialog` :144 — Подсказка «?»: рисунок, чем мерить, где и как. mark — где поставить метку (для 45 % и 75 %).  
   методы: __init__
-- class `GuideDialog` :172 — Короткая инструкция по работе с программой.  
+- class `GuideDialog` :175 — Короткая инструкция по работе с программой.  
   методы: __init__
-- class `AssemblyDialog` :216 — Как собрать оболочку и крепление после печати: шаги из app/config/assembly.json.  
+- class `AssemblyDialog` :219 — Как собрать оболочку и крепление после печати: шаги из app/config/assembly.json.  
   методы: __init__, _picture
-- class `SettingsDialog` :273 — Технические настройки: путь к Blender, где лежат данные.  
+- class `SettingsDialog` :280 — Технические настройки: путь к Blender, где лежат данные.  
   методы: __init__, _path_row
 - импортирует: core.params, core.repository, paths, ui.icons, ui.measure_diagram, ui.palette, ui.widgets
 - импортируют: devtools.screenshot_tour, ui.editor_screen, ui.export_dialog, ui.main_window
@@ -151,11 +151,12 @@ SVG-иконки и логотип.
 
 ## Ядро
 
-### `app/core/assembly.py` — 35 стр.
+### `app/core/assembly.py` — 43 стр.
 Инструкция по сборке из assembly.json: шаги для окна «Как собрать».
-- class `AssemblyStep` :17
-- class `Assembly` :24
-- `load()` :29
+- class `Picture` :17
+- class `AssemblyStep` :23
+- class `Assembly` :30
+- `load()` :35
 - импортирует: paths
 - импортируют: devtools.screenshot_tour, ui.export_dialog, ui.main_window, tests.test_core
 
@@ -229,11 +230,11 @@ SVG-иконки и логотип.
 - импортируют: ui.editor_screen, ui.main_window, tests.test_core
 - при работе/сборке: → engine.worker (запускает процессом, кадры через stdin/stdout)
 
-### `app/engine/fake_worker.py` — 146 стр.
+### `app/engine/fake_worker.py` — 148 стр.
 Демо-воркер без Blender: упрощённая оболочка и кольцо (для тестов и интерфейса).
 - `build_demo()` :25
-- `build_mount()` :84 — Упрощённое крепление: кольцо (внутренний Ø = штанга + 3,8 мм, стенка 4,7 мм, высота 20 мм)
-- `main()` :106
+- `build_mount()` :85 — Упрощённое крепление: кольцо (внутренний Ø = штанга + 3,8 мм, стенка 4,7 мм, высота 20 мм)
+- `main()` :108
 - импортирует: engine.protocol, engine.worker
 - импортируют: main.py, tests.test_core
 
@@ -295,22 +296,22 @@ SVG-иконки и логотип.
 - импортируют: export.threemf, ui.export_dialog, tests.test_core
 - при работе/сборке: → print_profiles (профили печати)
 
-### `app/export/threemf.py` — 230 стр.
+### `app/export/threemf.py` — 238 стр.
 Запись 3MF: объекты, столы, материалы; проверка под принтер, заделка мелких дырок.
 - class `PrintObject` :31  
   методы: size
 - `open_edges()` :51 — Направленные рёбра, у которых нет пары: край дырки в сетке.
 - `close_small_holes()` :59 — Заделывает дырки в несколько рёбер. Их изредка оставляет булева операция гнёзд
 - `build_objects()` :84 — Меш движка (оболочка + детали подряд) → объекты для печати по engine.print из params.json.
-- `mesh_problems()` :105
-- `check_printer()` :110 — Что не помещается в область печати или не нашлось в профиле.
-- `_positions()` :128 — Центры объектов. Один объект — в середине стола, несколько — по сетке.
-- `_mesh_xml()` :143
-- `_matrix()` :149
-- `_rels()` :153
-- `write_3mf()` :164
-- `_universal()` :173 — 3MF Core: столов в стандарте нет, поэтому детали стоят рядом, слайсер разложит их сам.
-- `_project()` :186 — Проект OrcaSlicer / Bambu Studio с настройками из профиля.
+- `mesh_problems()` :107
+- `check_printer()` :112 — Что не помещается в область печати или не нашлось в профиле.
+- `_positions()` :130 — Центры объектов. Один объект — в середине стола, несколько — по сетке; мелочь — кучно
+- `_mesh_xml()` :151
+- `_matrix()` :157
+- `_rels()` :161
+- `write_3mf()` :172
+- `_universal()` :181 — 3MF Core: столов в стандарте нет, поэтому детали стоят рядом, слайсер разложит их сам.
+- `_project()` :194 — Проект OrcaSlicer / Bambu Studio с настройками из профиля.
 - импортирует: core.params, export.print_profiles
 - импортируют: devtools.scan_limits, ui.export_dialog, tests.test_core
 - при работе/сборке: → Файл 3MF (3MF)
@@ -333,7 +334,7 @@ SVG-иконки и логотип.
 - `main()` :213
 - импортирует: engine.worker, core.fit, core.params, engine.locate, export.threemf
 
-### `app/devtools/screenshot_tour.py` — 360 стр.
+### `app/devtools/screenshot_tour.py` — 356 стр.
 Фототур: приложение само проходит экраны и снимает скриншоты.
 - `prepare_data_dir()` :30 — Временная папка данных — вызывать до создания главного окна.
 - class `Tour` :37  
@@ -388,7 +389,7 @@ SVG-иконки и логотип.
 - `test_fit_headline_and_span()` :13
 - импортирует: ui.palette, core.fit
 
-### `tests/test_core.py` — 352 стр.
+### `tests/test_core.py` — 358 стр.
 Тесты: каталог, сессия, база, STL, протокол, воркер на поддельном bpy, проверка крепления.
 - `cat()` :21
 - `test_catalog_loads()` :25
@@ -404,13 +405,13 @@ SVG-иконки и логотип.
 - `test_worker_with_fake_bpy()` :184 — worker.py по протоколу: HELO, расчёт, неизвестный вход → предупреждение.
 - `_demo_objects()` :216
 - `test_3mf_project()` :226 — Проект OrcaSlicer: крепление на первом столе из PETG, оболочка на втором из TPU.
-- `test_3mf_universal()` :258
-- `test_print_profile_import()` :273
-- `test_hint_images_unique_and_simple()` :294 — У каждого параметра свой рисунок, и в нём только то, что умеет QtSvg.
-- `test_hint_mark_needs_confirmed_height()` :311
-- `test_shaft_up_to_35()` :322
-- `test_assembly_loads()` :337
-- `test_builtin_profile_keeps_kostya_settings()` :347
+- `test_3mf_universal()` :260
+- `test_print_profile_import()` :275
+- `test_hint_images_unique_and_simple()` :296 — У каждого параметра свой рисунок, и в нём только то, что умеет QtSvg.
+- `test_hint_mark_needs_confirmed_height()` :313
+- `test_shaft_up_to_35()` :324
+- `test_assembly_loads()` :339
+- `test_builtin_profile_keeps_kostya_settings()` :353
 - импортирует: core.params, core.session, core.repository, engine.protocol, engine.fake_worker, engine.worker, core.fit, export.threemf, engine.locate, engine.client, export.print_profiles, paths, core.assembly
 - при работе/сборке: → tests.fake_bpy.bpy (подменяет bpy)
 
