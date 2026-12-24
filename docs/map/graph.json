@@ -1,6 +1,6 @@
 {
  "meta": {
-  "commit": "76d5f67",
+  "commit": "65658e0",
   "branch": "feature/blender-engine-ui",
   "date": "2026-12-24",
   "missing": []
@@ -240,7 +240,7 @@
    "label": "print_profiles",
    "file": "app/export/print_profiles.py",
    "layer": "export",
-   "loc": 135,
+   "loc": 136,
    "desc": "Профили печати: встроенные, пользовательские, импорт из проекта OrcaSlicer / Bambu Studio.",
    "symbols": [
     "ProfileError",
@@ -511,7 +511,7 @@
    "label": "test_core",
    "file": "tests/test_core.py",
    "layer": "tests",
-   "loc": 344,
+   "loc": 352,
    "desc": "Тесты: каталог, сессия, база, STL, протокол, воркер на поддельном bpy, проверка крепления.",
    "symbols": [
     "cat",
@@ -532,7 +532,8 @@
     "test_hint_images_unique_and_simple",
     "test_hint_mark_needs_confirmed_height",
     "test_shaft_up_to_35",
-    "test_assembly_loads"
+    "test_assembly_loads",
+    "test_builtin_profile_keeps_kostya_settings"
    ],
    "deg": 14
   },

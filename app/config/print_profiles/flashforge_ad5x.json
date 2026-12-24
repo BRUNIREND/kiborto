@@ -1,6 +1,6 @@
 {
  "title": "Flashforge AD5X (OrcaSlicer)",
- "source": "«Файл печати.3mf» от моделлера, 23.12.2026",
+ "source": "«ло.3mf» от моделлера, 24.12.2026: поддержки, обход стенок (меньше волос), без каймы",
  "application": "BambuStudio-02.06.00.51",
  "orca_version": "2.4.2",
  "settings": {
@@ -80,7 +80,7 @@
   "brim_ears_max_angle": "125",
   "brim_flow_ratio": "1",
   "brim_object_gap": "0.1",
-  "brim_type": "auto_brim",
+  "brim_type": "no_brim",
   "brim_use_efc_outline": "0",
   "brim_width": "5",
   "calib_flowrate_topinfill_special_order": "0",
@@ -141,7 +141,7 @@
   "detect_overhang_wall": "1",
   "detect_thin_wall": "0",
   "different_settings_to_system": [
-   "",
+   "brim_type;enable_support;reduce_crossing_wall",
    "",
    "",
    "z_offset"
@@ -182,7 +182,7 @@
    "1"
   ],
   "enable_prime_tower": "1",
-  "enable_support": "0",
+  "enable_support": "1",
   "enable_tower_interface_cooldown_during_tower": "0",
   "enable_tower_interface_features": "1",
   "enable_wrapping_detection": "0",
@@ -940,7 +940,7 @@
   "raft_first_layer_density": "90%",
   "raft_first_layer_expansion": "2",
   "raft_layers": "0",
-  "reduce_crossing_wall": "0",
+  "reduce_crossing_wall": "1",
   "reduce_fan_stop_start_freq": [
    "1",
    "1"

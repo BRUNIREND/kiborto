@@ -342,3 +342,11 @@ def test_assembly_loads(tmp_path):
     assert assembly.load(f).steps[0].title == "Шаг"
     f.write_text("{", encoding="utf-8")
     assert assembly.load(f).steps == []          # испорченный файл не роняет программу
+
+
+def test_builtin_profile_keeps_kostya_settings():
+    from app.export import print_profiles
+    p = next(x for x in print_profiles.load_all() if x.id == "flashforge_ad5x")
+    assert p.settings["enable_support"] == "1" and p.settings["reduce_crossing_wall"] == "1"
+    assert p.settings["brim_type"] == "no_brim"
+    assert p.extruder("PETG") == 1 and p.extruder("TPU") == 2

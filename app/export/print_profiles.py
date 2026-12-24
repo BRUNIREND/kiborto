@@ -68,7 +68,8 @@ class PrintProfile:
 
     def describe(self) -> str:
         if self.universal:
-            return "Только модели, без настроек печати. Откроется в любом слайсере: принтер и материал выбирают там."
+            return ("Только модели, без настроек печати. В слайсере выберите принтер и материалы, включите поддержки "
+                    "и обход стенок при перемещениях (Avoid crossing walls) — меньше волос.")
         bed, h = self.bed(), self.height()
         parts = [f"Материалы: {', '.join(self.filaments()) or 'не заданы'}"]
         if bed and h:

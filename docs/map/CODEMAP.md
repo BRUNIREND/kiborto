@@ -1,6 +1,6 @@
 # CODEMAP — Kiborto
 
-Сгенерировано `scripts/dev/build_map.py` — ветка `feature/blender-engine-ui`, коммит `76d5f67`, 2026-12-24. 33 модулей, 6080 строк. Не править руками: поправь код или `scripts/dev/map_extras.json` и перезапусти.
+Сгенерировано `scripts/dev/build_map.py` — ветка `feature/blender-engine-ui`, коммит `65658e0`, 2026-12-24. 33 модулей, 6089 строк. Не править руками: поправь код или `scripts/dev/map_extras.json` и перезапусти.
 
 Окно (PySide6) и расчёт формы — разные процессы: `engine/client` запускает `engine/worker` (в сборке это тот же `main.py --geometry-worker`) и обменивается кадрами через stdin/stdout. Воркер открывает `assets/shell.blend` и отдаёт треугольники и результат проверки крепления. Поля врача, входы модели и проверка крепления описаны в `app/config/params.json`.
 
@@ -282,15 +282,15 @@ SVG-иконки и логотип.
 
 ## Выгрузка
 
-### `app/export/print_profiles.py` — 135 стр.
+### `app/export/print_profiles.py` — 136 стр.
 Профили печати: встроенные, пользовательские, импорт из проекта OrcaSlicer / Bambu Studio.
 - class `ProfileError` :24 — Текст ошибки показываем пользователю.
 - class `PrintProfile` :29  
   методы: universal, bed, height, filaments, extruder, describe
-- `_user_dir()` :82
-- `_read()` :88
-- `load_all()` :97
-- `import_project()` :103 — Добавляет профиль из проекта 3MF (OrcaSlicer / Bambu Studio).
+- `_user_dir()` :83
+- `_read()` :89
+- `load_all()` :98
+- `import_project()` :104 — Добавляет профиль из проекта 3MF (OrcaSlicer / Bambu Studio).
 - импортирует: paths
 - импортируют: export.threemf, ui.export_dialog, tests.test_core
 - при работе/сборке: → print_profiles (профили печати)
@@ -388,7 +388,7 @@ SVG-иконки и логотип.
 - `test_fit_headline_and_span()` :13
 - импортирует: ui.palette, core.fit
 
-### `tests/test_core.py` — 344 стр.
+### `tests/test_core.py` — 352 стр.
 Тесты: каталог, сессия, база, STL, протокол, воркер на поддельном bpy, проверка крепления.
 - `cat()` :21
 - `test_catalog_loads()` :25
@@ -410,6 +410,7 @@ SVG-иконки и логотип.
 - `test_hint_mark_needs_confirmed_height()` :311
 - `test_shaft_up_to_35()` :322
 - `test_assembly_loads()` :337
+- `test_builtin_profile_keeps_kostya_settings()` :347
 - импортирует: core.params, core.session, core.repository, engine.protocol, engine.fake_worker, engine.worker, core.fit, export.threemf, engine.locate, engine.client, export.print_profiles, paths, core.assembly
 - при работе/сборке: → tests.fake_bpy.bpy (подменяет bpy)
 
