@@ -85,6 +85,9 @@ def run_inside_blender() -> None:
             say(f"[крепление] {label}: ОШИБКА {exc}")
             return
         parts = sh.last_meta["parts"]
+        st = t[:parts["shell_tris"]]
+        size = np.ptp(v[np.unique(st)], axis=0) * 1000
+        say(f"[оболочка] {label}: {'×'.join(f'{x:.1f}' for x in size)} мм, {len(st)} тр., края {edge_defects(np, st)}")
         off, info = parts["shell_tris"], []
         for name, n in parts["items"]:
             tt = t[off:off + n]
@@ -102,6 +105,14 @@ def run_inside_blender() -> None:
     if os.environ.get("KIBORTO_SCAN") == "shaft":      # быстро: крепление на разных штангах (~1 мин)
         from app.engine.worker import get_modifier_input
         ax = np.array(cfg["fit_check"]["shaft_axis_mm"]) / 1000
+        for quality in ("final", "preview", "preview"):
+            t0 = time.perf_counter()
+            _, t, w = sh.build(cat.engine_inputs(dict(base, girth_1=base["girth_1"] + len(rows))), quality)
+            rows.append({"group": "time", "label": quality})
+            say(f"[время] {quality}: {time.perf_counter() - t0:.2f} с, {len(t)} тр.; {w}")
+        for o in bpy.data.objects:
+            if o.name.startswith(("Магнит •", "Резак")):
+                say(f"      {o.name}: {[round(x * 1000, 2) for x in o.dimensions]} мм")
         for d in (33, 34, 35):
             full(f"Ø штанги {d}", dict(base, shaft_diameter=d))
             got = get_modifier_input(sh.extra["mount"], "Socket_13")

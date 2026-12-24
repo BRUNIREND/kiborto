@@ -1,6 +1,6 @@
 {
  "meta": {
-  "commit": "65658e0",
+  "commit": "efd81ce",
   "branch": "feature/blender-engine-ui",
   "date": "2026-12-24",
   "missing": []
@@ -133,7 +133,7 @@
    "label": "scan_limits",
    "file": "app/devtools/scan_limits.py",
    "layer": "devtools",
-   "loc": 223,
+   "loc": 234,
    "desc": "Поиск безопасных границ параметров на настоящей модели в Blender.",
    "symbols": [
     "edge_defects",
@@ -223,7 +223,7 @@
    "label": "worker",
    "file": "app/engine/worker.py",
    "layer": "engine",
-   "loc": 523,
+   "loc": 526,
    "desc": "Воркер внутри Blender: ставит входы модели, считает оболочку и крепление, fit_check, отдаёт треугольники.",
    "symbols": [
     "main",

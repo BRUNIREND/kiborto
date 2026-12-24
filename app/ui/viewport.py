@@ -278,7 +278,7 @@ class ViewportCard(Card):
             return
         on = self._fit_problem or self.mount_toggle.isChecked()
         prop = self._actor.GetProperty()
-        target = 0.35 if on else 1.0
+        target = 0.22 if on else 1.0
         if abs(prop.GetOpacity() - target) > 1e-3:
             prop.SetOpacity(target)
             if self.plotter is not None:

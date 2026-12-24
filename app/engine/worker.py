@@ -210,9 +210,12 @@ class BlenderShell:
         Все изменения только в памяти: .blend на диске не меняется."""
         warnings = []
         q = self.cfg.get("quality", {}).get(quality, {})
-        off = set(q.get("disable_modifiers", []))
+        off = tuple(q.get("disable_modifiers", []))        # начало имени: в конце моделлер пишет размеры
+        for name in off:
+            if not any(m.name.startswith(name) for m in self.obj.modifiers):
+                warnings.append(f"Модификатор «{name}…» не найден: черновой вид будет считаться долго")
         for m in self.obj.modifiers:
-            m.show_viewport = self._base_visibility.get(m.name, True) and m.name not in off
+            m.show_viewport = self._base_visibility.get(m.name, True) and not (off and m.name.startswith(off))
         wanted = dict(q.get("node_inputs", {}))
         for key in list(self._node_originals):
             if key not in wanted:

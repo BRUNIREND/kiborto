@@ -27,7 +27,7 @@ def test_catalog_loads(cat):
                                            "shaft_length", "shaft_diameter"]
     assert [p.id for p in cat.advanced()] == ["offset_bottom", "offset_top", "cutout_depth", "cutout_angle",
                                               "mount_height"]
-    assert cat.defaults()["girth_3"] == 464
+    assert cat.defaults()["girth_3"] == 370
 
 
 def test_parse_and_check(cat):
@@ -43,13 +43,13 @@ def test_parse_and_check(cat):
 
 def test_engine_inputs(cat):
     inputs = cat.engine_inputs(cat.defaults())
-    assert inputs["Socket_3"] == pytest.approx(0.2)       # мм → метры, как в .blend моделлера
-    assert inputs["Socket_2"] == pytest.approx(0.45)
+    assert inputs["Socket_3"] == pytest.approx(0.23)      # мм → метры, как в .blend моделлера
+    assert inputs["Socket_2"] == pytest.approx(0.32)
     assert inputs["Socket_23"] == pytest.approx(50)        # «Длина штанги, мм» — как есть
     assert inputs["mount:Socket_13"] == pytest.approx(33)   # Ø штанги — как есть, кольцо считает драйвер в .blend
     assert inputs["mount:Socket_6"] == pytest.approx(90)
-    assert inputs["Socket_31"] == 80 and inputs["Socket_32"] == 70
-    assert inputs["Socket_20"] == pytest.approx(0.08) and inputs["Socket_21"] == pytest.approx(149)
+    assert inputs["Socket_31"] == 80 and inputs["Socket_32"] == 90
+    assert inputs["Socket_20"] == pytest.approx(0.06) and inputs["Socket_21"] == pytest.approx(120)
     assert inputs["Socket_19"] == 100 and inputs["Socket_9"] == pytest.approx(0.84)
 
 

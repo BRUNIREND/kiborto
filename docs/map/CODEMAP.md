@@ -1,6 +1,6 @@
 # CODEMAP — Kiborto
 
-Сгенерировано `scripts/dev/build_map.py` — ветка `feature/blender-engine-ui`, коммит `65658e0`, 2026-12-24. 33 модулей, 6089 строк. Не править руками: поправь код или `scripts/dev/map_extras.json` и перезапусти.
+Сгенерировано `scripts/dev/build_map.py` — ветка `feature/blender-engine-ui`, коммит `efd81ce`, 2026-12-24. 33 модулей, 6103 строк. Не править руками: поправь код или `scripts/dev/map_extras.json` и перезапусти.
 
 Окно (PySide6) и расчёт формы — разные процессы: `engine/client` запускает `engine/worker` (в сборке это тот же `main.py --geometry-worker`) и обменивается кадрами через stdin/stdout. Воркер открывает `assets/shell.blend` и отдаёт треугольники и результат проверки крепления. Поля врача, входы модели и проверка крепления описаны в `app/config/params.json`.
 
@@ -264,7 +264,7 @@ SVG-иконки и логотип.
 - `unpack_mesh()` :91
 - импортируют: engine.client, engine.fake_worker, engine.worker, tests.test_core
 
-### `app/engine/worker.py` — 523 стр.
+### `app/engine/worker.py` — 526 стр.
 Воркер внутри Blender: ставит входы модели, считает оболочку и крепление, fit_check, отдаёт треугольники.
 - `_args()` :22
 - `main()` :34
@@ -273,9 +273,9 @@ SVG-иконки и логотип.
 - `get_modifier_input()` :130
 - class `BlenderShell` :142 — Обёртка над объектом с модификатором Geometry Nodes.  
   методы: __init__, _widen_limits, input_names, _apply_quality, build, _eval_parts, _set_input
-- `_referenced_objects()` :392 — Имена объектов, без которых модель посчитается неправильно: резаки и опоры из узлов
-- `section_points()` :423 — Точки пересечения сетки плоскостью Z = z (концы отрезков сечения).
-- `fit_check()` :442 — Помещается ли крепление внутрь оболочки.
+- `_referenced_objects()` :395 — Имена объектов, без которых модель посчитается неправильно: резаки и опоры из узлов
+- `section_points()` :426 — Точки пересечения сетки плоскостью Z = z (концы отрезков сечения).
+- `fit_check()` :445 — Помещается ли крепление внутрь оболочки.
 - импортирует: engine.protocol
 - импортируют: main.py, devtools.probe_quality, devtools.scan_limits, engine.fake_worker, tests.test_core
 - при работе/сборке: → shell.blend (открывает модель); → Blender bpy 5.2 (считает геометрию); → params.json (engine: объекты, входы, качество, fit_check); ← engine.client (запускает процессом, кадры через stdin/stdout); ← engine.locate (выбирает способ запуска); ← main.py (режим --geometry-worker в сборке)
@@ -324,13 +324,13 @@ SVG-иконки и логотип.
 - импортирует: core.fit, core.params, engine.worker, engine.locate
 - при работе/сборке: ← probe_quality.bat (запуск в Blender)
 
-### `app/devtools/scan_limits.py` — 223 стр.
+### `app/devtools/scan_limits.py` — 234 стр.
 Поиск безопасных границ параметров на настоящей модели в Blender.
 - `edge_defects()` :23
 - `self_hits()` :29 — Число пар пересекающихся треугольников без общих вершин.
 - `section_shape()` :42 — Худшее по высоте отношение «вылет стенки от центра сечения / радиус круга того же обхвата».
 - `run_inside_blender()` :57
-- `main()` :202
+- `main()` :213
 - импортирует: engine.worker, core.fit, core.params, engine.locate, export.threemf
 
 ### `app/devtools/screenshot_tour.py` — 357 стр.

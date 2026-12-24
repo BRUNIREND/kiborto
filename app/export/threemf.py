@@ -115,7 +115,7 @@ def check_printer(objects: Sequence[PrintObject], profile: PrintProfile) -> List
     bed, height = profile.bed(), profile.height()
     for o in objects:
         x, y, z = o.size
-        if height and z > height:
+        if height and z > height + 0.05:       # ровно в размер — помещается
             problems.append(f"«{o.name}» выше области печати: {fmt(round(z, 1))} мм при {fmt(height)} мм у принтера.")
         if bed and (x > bed[2] or y > bed[3]):
             problems.append(f"«{o.name}» шире стола: {x:.0f} × {y:.0f} мм при {bed[2]:.0f} × {bed[3]:.0f} мм.")
