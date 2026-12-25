@@ -1,6 +1,6 @@
 {
  "meta": {
-  "commit": "7079bff",
+  "commit": "3666820",
   "branch": "feature/animations",
   "date": "2026-12-25",
   "missing": []
@@ -75,7 +75,7 @@
     "ParamCatalog",
     "fmt"
    ],
-   "deg": 14
+   "deg": 15
   },
   {
    "id": "app.core.repository",
@@ -101,7 +101,7 @@
     "ParamState",
     "ProjectSession"
    ],
-   "deg": 6
+   "deg": 7
   },
   {
    "id": "app.core.settings",
@@ -420,13 +420,13 @@
    "label": "params_panel",
    "file": "app/ui/params_panel.py",
    "layer": "ui",
-   "loc": 216,
+   "loc": 218,
    "desc": "Поля параметров (диапазон, «не подтверждено», ошибка с иконкой), «Расширенный», плашка проверки крепления с «Показать место».",
    "symbols": [
     "ParamRow",
     "ParamsPanel"
    ],
-   "deg": 6
+   "deg": 7
   },
   {
    "id": "app.ui.start_screen",
@@ -475,7 +475,7 @@
    "label": "widgets",
    "file": "app/ui/widgets.py",
    "layer": "ui",
-   "loc": 530,
+   "loc": 534,
    "desc": "Общие элементы: карточки, поля, модальные окна, тосты, переключатель.",
    "symbols": [
     "label",
@@ -589,6 +589,19 @@
     "test_disabled_motion_jumps_to_end"
    ],
    "deg": 2
+  },
+  {
+   "id": "tests.test_panel",
+   "label": "test_panel",
+   "file": "tests/test_panel.py",
+   "layer": "tests",
+   "loc": 56,
+   "desc": "«Расширенный» раздвигается, а поля над ним стоят на месте.",
+   "symbols": [
+    "Watch",
+    "test_fields_stay_while_advanced_opens"
+   ],
+   "deg": 3
   },
   {
    "id": "params.json",
@@ -1473,6 +1486,24 @@
   {
    "source": "tests.test_motion",
    "target": "app.ui.viewport",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "tests.test_panel",
+   "target": "app.core.params",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "tests.test_panel",
+   "target": "app.core.session",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "tests.test_panel",
+   "target": "app.ui.params_panel",
    "kind": "imports",
    "why": "импорт"
   },

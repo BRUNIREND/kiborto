@@ -5,7 +5,7 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Callable, List, Optional
 
-from PySide6.QtCore import QCoreApplication, QEvent, QObject, QPoint, QRect, QRectF, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QObject, QPoint, QRect, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QPainter, QPen, QPixmap, QRegion
 from PySide6.QtWidgets import (QAbstractButton, 
     QDialog, QFrame, QGraphicsDropShadowEffect, QHBoxLayout, QLabel, QLineEdit,
@@ -408,9 +408,11 @@ class Reveal(QWidget):
     """Раздвижной блок: содержимое не сжимается, а открывается сверху вниз."""
     FREE = 16777215                              # QWIDGETSIZE_MAX — высота не ограничена
 
-    def __init__(self, inner: QWidget, opened: bool = False, parent=None):
-        super().__init__(parent)
+    def __init__(self, inner: QWidget, opened: bool = False, hold: Optional[QWidget] = None):
+        """hold — сосед сверху: на время движения его высота закреплена, чтобы раскладка его не сжимала."""
+        super().__init__()
         self.inner = inner
+        self._hold = hold
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.addWidget(inner)
@@ -422,8 +424,6 @@ class Reveal(QWidget):
 
     def _set_height(self, h: float) -> None:
         self._limit(self, round(h), round(h))
-        # раскладку и область прокрутки обновить до отрисовки: иначе на кадр сжимаются соседние поля
-        QCoreApplication.sendPostedEvents(None, QEvent.LayoutRequest)
 
     def set_open(self, on: bool) -> None:
         now = self.height() if self.isVisible() else 0
@@ -443,6 +443,8 @@ class Reveal(QWidget):
         full = max(lay.totalSizeHint().height(), lay.totalMinimumSize().height())
         if lay.hasHeightForWidth():
             full = max(lay.totalHeightForWidth(self.width()), lay.totalMinimumSize().height())
+        if self._hold is not None:
+            self._hold.setMinimumHeight(self._hold.height())
         self._limit(self.inner, full, full)      # само содержимое на время движения не меняется
         motion.animate(self, "open", self._set_height, now, full if on else 0, motion.SCREEN, motion.IN_OUT,
                        self._opened if on else self._closed)
@@ -450,6 +452,8 @@ class Reveal(QWidget):
     def _release(self) -> None:
         self._limit(self.inner, 0, self.FREE)
         self._limit(self, 0, self.FREE)
+        if self._hold is not None:
+            self._hold.setMinimumHeight(0)
 
     def _opened(self) -> None:
         self._release()

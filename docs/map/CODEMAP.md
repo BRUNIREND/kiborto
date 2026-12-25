@@ -1,6 +1,6 @@
 # CODEMAP — Kiborto
 
-Сгенерировано `scripts/dev/build_map.py` — ветка `feature/animations`, коммит `7079bff`, 2026-12-25. 36 модулей, 6815 строк. Не править руками: поправь код или `scripts/dev/map_extras.json` и перезапусти.
+Сгенерировано `scripts/dev/build_map.py` — ветка `feature/animations`, коммит `3666820`, 2026-12-25. 37 модулей, 6877 строк. Не править руками: поправь код или `scripts/dev/map_extras.json` и перезапусти.
 
 Окно (PySide6) и расчёт формы — разные процессы: `engine/client` запускает `engine/worker` (в сборке это тот же `main.py --geometry-worker`) и обменивается кадрами через stdin/stdout. Воркер открывает `assets/shell.blend` и отдаёт треугольники и результат проверки крепления. Поля врача, входы модели и проверка крепления описаны в `app/config/params.json`.
 
@@ -101,14 +101,14 @@ SVG-иконки и логотип.
 - `contrast()` :75 — Контраст по WCAG для двух цветов #RRGGBB.
 - импортируют: ui.dialogs, ui.params_panel, ui.theme, tests.test_contrast
 
-### `app/ui/params_panel.py` — 216 стр.
+### `app/ui/params_panel.py` — 218 стр.
 Поля параметров (диапазон, «не подтверждено», ошибка с иконкой), «Расширенный», плашка проверки крепления с «Показать место».
 - class `ParamRow` :17  
   методы: __init__, set_visible
 - class `ParamsPanel` :75  
   методы: __init__, _make_grid, _on_advanced, _apply_advanced, show_advanced, set_fit, load, refresh, set_help_active
 - импортирует: core.params, core.session, ui.icons, ui.palette, ui.widgets
-- импортируют: ui.editor_screen
+- импортируют: ui.editor_screen, tests.test_panel
 
 ### `app/ui/start_screen.py` — 128 стр.
 Стартовый экран: три карточки-действия.
@@ -139,7 +139,7 @@ SVG-иконки и логотип.
 - импортируют: ui.editor_screen, tests.test_motion
 - при работе/сборке: → PyVista / VTK (рендер)
 
-### `app/ui/widgets.py` — 530 стр.
+### `app/ui/widgets.py` — 534 стр.
 Общие элементы: карточки, поля, модальные окна, тосты, переключатель.
 - `label()` :19
 - `separator()` :27
@@ -166,10 +166,10 @@ SVG-иконки и логотип.
   методы: __init__, _slide, _set_pos, paintEvent
 - class `Reveal` :407 — Раздвижной блок: содержимое не сжимается, а открывается сверху вниз.  
   методы: __init__, _limit, _set_height, set_open, _release, _opened, _closed
-- `fade_in()` :462 — Мягкое появление при смене состояния (v2: движение только на смене состояний, 150–200 мс).
-- class `FitBanner` :478 — Плашка «Крепление не помещается»: иконка, заголовок, текст и «Показать место».  
+- `fade_in()` :466 — Мягкое появление при смене состояния (v2: движение только на смене состояний, 150–200 мс).
+- class `FitBanner` :482 — Плашка «Крепление не помещается»: иконка, заголовок, текст и «Показать место».  
   методы: __init__, set_fit
-- class `Pill` :515 — Плашка-«таблетка» (индикатор расчёта, легенда): скругление рисуем сами — QSS у QFrame внутри  
+- class `Pill` :519 — Плашка-«таблетка» (индикатор расчёта, легенда): скругление рисуем сами — QSS у QFrame внутри  
   методы: __init__, paintEvent
 - импортирует: ui.icons, ui.motion, ui.theme
 - импортируют: devtools.screenshot_tour, ui.dialogs, ui.editor_screen, ui.export_dialog, ui.main_window, ui.params_panel, ui.start_screen, ui.viewport
@@ -206,7 +206,7 @@ SVG-иконки и логотип.
   методы: __init__, load, get, ids, basic, advanced, defaults, parse, check_value, check_rules, engine_inputs
 - `fmt()` :184 — Число без лишних нулей: 360 → '360', 12.5 → '12,5'.
 - импортирует: paths
-- импортируют: core.fit, core.session, devtools.check_model, devtools.probe_quality, devtools.scan_limits, export.threemf, ui.dialogs, ui.editor_screen, ui.main_window, ui.measure_diagram, ui.params_panel, tests.test_core
+- импортируют: core.fit, core.session, devtools.check_model, devtools.probe_quality, devtools.scan_limits, export.threemf, ui.dialogs, ui.editor_screen, ui.main_window, ui.measure_diagram, ui.params_panel, tests.test_core, tests.test_panel
 - при работе/сборке: → params.json (каталог параметров)
 
 ### `app/core/repository.py` — 120 стр.
@@ -224,7 +224,7 @@ SVG-иконки и логотип.
 - class `ProjectSession` :25  
   методы: new, restore, set_text, hint_mark, confirm, set_info, _revalidate, has_errors, errors, unconfirmed, engine_inputs, snapshot, mark_saved
 - импортирует: core.params
-- импортируют: devtools.screenshot_tour, ui.editor_screen, ui.main_window, ui.params_panel, tests.test_core
+- импортируют: devtools.screenshot_tour, ui.editor_screen, ui.main_window, ui.params_panel, tests.test_core, tests.test_panel
 
 ### `app/core/settings.py` — 33 стр.
 Настройки пользователя (JSON).
@@ -452,6 +452,13 @@ SVG-иконки и логотип.
 - `test_setting_overrides_system()` :33
 - `test_disabled_motion_jumps_to_end()` :44
 - импортирует: ui.motion, ui.viewport
+
+### `tests/test_panel.py` — 56 стр.
+«Расширенный» раздвигается, а поля над ним стоят на месте.
+- class `Watch` :19  
+  методы: __init__, eventFilter
+- `test_fields_stay_while_advanced_opens()` :31
+- импортирует: core.params, core.session, ui.params_panel
 
 ## Файлы, программы и сборка вне кода
 

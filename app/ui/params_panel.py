@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Dict
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QScrollArea, QToolButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QLayout, QScrollArea, QToolButton, QVBoxLayout, QWidget
 
 from app.core.params import ParamCatalog, fmt
 from app.core.session import ProjectSession
@@ -115,9 +115,11 @@ class ParamsPanel(Card):
         column = QVBoxLayout(content)
         column.setContentsMargins(0, 0, 4, 0)
         column.setSpacing(4)
+        # содержимое растёт раньше, чем раскладка делит место: иначе область прокрутки отстаёт на кадр
+        column.setSizeConstraint(QLayout.SetMinimumSize)
         grid = self._make_grid()
-        basic = QWidget()                       # виджет, а не просто сетка: его высоту нельзя сжать,
-        basic.setLayout(grid)                   # иначе поля вздрагивают, пока раздвигается «Расширенный»
+        basic = QWidget()
+        basic.setLayout(grid)
         column.addWidget(basic)
         self.rows: Dict[str, ParamRow] = {}
         row = 0
@@ -139,7 +141,7 @@ class ParamsPanel(Card):
             grid.setRowMinimumHeight(row * 2, 50)
             grid.setRowMinimumHeight(row * 2 + 1, 4)
             self._adv_rows.append(self.rows[p.id])
-        self.adv_box = Reveal(extra, opened=advanced and bool(self._adv_rows))
+        self.adv_box = Reveal(extra, opened=advanced and bool(self._adv_rows), hold=basic)
         column.addWidget(self.adv_box)
         column.addStretch(1)                                # лишнее место — вниз, а не между строками
         for r in self._adv_rows:
