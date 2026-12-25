@@ -2,8 +2,9 @@
 """Движение в интерфейсе: короткие переходы на смене состояний.
 
 Правила: 120–250 мс для интерфейса и до 400 мс для камеры, ввод не блокируется, ничего не мигает.
-Если в системе выключены эффекты анимации, animate() сразу ставит конечное состояние.
-Для проверки: переменная KIBORTO_NO_MOTION=1 выключает движение, KIBORTO_NO_MOTION=0 — включает всегда.
+Если переходы выключены, animate() сразу ставит конечное состояние. Кто решает, по старшинству:
+переменная KIBORTO_NO_MOTION (1 — выключить, 0 — включить; для проверок), переключатель
+«Плавные переходы» в настройках программы, настройка эффектов анимации в системе.
 """
 from __future__ import annotations
 
@@ -28,6 +29,7 @@ OUT = QEasingCurve.OutCubic
 IN_OUT = QEasingCurve.InOutCubic
 
 _live: list = []
+_mode = "system"
 
 
 @lru_cache(maxsize=1)
@@ -41,11 +43,19 @@ def _mac_reduced() -> bool:
         return False
 
 
+def set_mode(mode: str) -> None:
+    """Выбор из настроек программы: system, on или off."""
+    global _mode
+    _mode = mode if mode in ("on", "off") else "system"
+
+
 def enabled() -> bool:
-    """Разрешено ли движение: настройка системы, если её не перекрыли переменной окружения."""
+    """Разрешено ли движение сейчас."""
     forced = os.environ.get("KIBORTO_NO_MOTION")
     if forced in ("0", "1"):
         return forced == "0"
+    if _mode != "system":
+        return _mode == "on"
     if sys.platform == "win32":
         try:
             import ctypes

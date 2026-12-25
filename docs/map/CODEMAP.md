@@ -1,6 +1,6 @@
 # CODEMAP — Kiborto
 
-Сгенерировано `scripts/dev/build_map.py` — ветка `feature/animations`, коммит `116fdba`, 2026-12-25. 36 модулей, 6687 строк. Не править руками: поправь код или `scripts/dev/map_extras.json` и перезапусти.
+Сгенерировано `scripts/dev/build_map.py` — ветка `feature/animations`, коммит `d71651e`, 2026-12-25. 36 модулей, 6724 строк. Не править руками: поправь код или `scripts/dev/map_extras.json` и перезапусти.
 
 Окно (PySide6) и расчёт формы — разные процессы: `engine/client` запускает `engine/worker` (в сборке это тот же `main.py --geometry-worker`) и обменивается кадрами через stdin/stdout. Воркер открывает `assets/shell.blend` и отдаёт треугольники и результат проверки крепления. Поля врача, входы модели и проверка крепления описаны в `app/config/params.json`.
 
@@ -17,7 +17,7 @@
 
 ## Интерфейс
 
-### `app/ui/dialogs.py` — 317 стр.
+### `app/ui/dialogs.py` — 330 стр.
 Модальные окна: новый/открыть проект, подсказка замера, обучение, настройки.
 - class `NewProjectDialog` :27  
   методы: __init__, _error, _create, values
@@ -31,7 +31,7 @@
   методы: __init__, _picture
 - class `SettingsDialog` :280 — Технические настройки: путь к Blender, где лежат данные.  
   методы: __init__, _path_row
-- импортирует: core.params, core.repository, paths, ui.icons, ui.measure_diagram, ui.palette, ui.widgets
+- импортирует: core.params, core.repository, paths, ui.icons, ui.motion, ui.measure_diagram, ui.palette, ui.widgets
 - импортируют: devtools.screenshot_tour, ui.editor_screen, ui.export_dialog, ui.main_window
 
 ### `app/ui/editor_screen.py` — 311 стр.
@@ -62,7 +62,7 @@ SVG-иконки и логотип.
 - импортирует: paths
 - импортируют: ui.dialogs, ui.editor_screen, ui.export_dialog, ui.main_window, ui.params_panel, ui.start_screen, ui.viewport, ui.widgets
 
-### `app/ui/main_window.py` — 204 стр.
+### `app/ui/main_window.py` — 206 стр.
 Главное окно: стартовый экран ↔ редактор; поднимает модуль расчёта и базу.
 - class `EngineBridge` :28 — Переносит события движка из фоновых потоков в поток интерфейса.
 - class `MainWindow` :33  
@@ -78,20 +78,21 @@ SVG-иконки и логотип.
 - импортирует: core.params, paths, ui.theme
 - импортируют: ui.dialogs
 
-### `app/ui/motion.py` — 190 стр.
+### `app/ui/motion.py` — 200 стр.
 Короткие переходы: animate/settle, растворение экранов снимком; уважает системную настройку анимации.
-- `_mac_reduced()` :34
-- `enabled()` :44 — Разрешено ли движение: настройка системы, если её не перекрыли переменной окружения.
-- `_forget()` :61
-- `stop()` :69 — Остановить движение там, где оно сейчас (done не вызывается).
-- `running()` :78
-- `animate()` :82 — Вызывать step(значение) от start до end. Новое движение с тем же ключом заменяет прежнее.
-- `settle()` :114 — Довести все переходы до конца сразу (нужно фототуру перед снимком).
-- class `ScreenFade` :125 — Снимок прежнего экрана поверх нового; растворяется.  
+- `_mac_reduced()` :36
+- `set_mode()` :46 — Выбор из настроек программы: system, on или off.
+- `enabled()` :52 — Разрешено ли движение сейчас.
+- `_forget()` :71
+- `stop()` :79 — Остановить движение там, где оно сейчас (done не вызывается).
+- `running()` :88
+- `animate()` :92 — Вызывать step(значение) от start до end. Новое движение с тем же ключом заменяет прежнее.
+- `settle()` :124 — Довести все переходы до конца сразу (нужно фототуру перед снимком).
+- class `ScreenFade` :135 — Снимок прежнего экрана поверх нового; растворяется.  
   методы: __init__, paintEvent, cover, leave
-- class `SwapFade` :163 — Переход между двумя снимками внутри виджета: сам фон (размытие) при этом не перерисовывается.  
+- class `SwapFade` :173 — Переход между двумя снимками внутри виджета: сам фон (размытие) при этом не перерисовывается.  
   методы: __init__, _step, paintEvent, play, remove
-- импортируют: devtools.screenshot_tour, ui.main_window, ui.start_screen, ui.viewport, ui.widgets, tests.test_motion
+- импортируют: devtools.screenshot_tour, ui.dialogs, ui.main_window, ui.start_screen, ui.viewport, ui.widgets, tests.test_motion
 
 ### `app/ui/palette.py` — 83 стр.
 Палитра по ролям без Qt (редизайн v2) и пары для проверки контраста WCAG.
@@ -221,10 +222,10 @@ SVG-иконки и логотип.
 - импортирует: core.params
 - импортируют: devtools.screenshot_tour, ui.editor_screen, ui.main_window, ui.params_panel, tests.test_core
 
-### `app/core/settings.py` — 32 стр.
+### `app/core/settings.py` — 33 стр.
 Настройки пользователя (JSON).
-- `load()` :20
-- `save()` :31
+- `load()` :21
+- `save()` :32
 - импортирует: paths
 - импортируют: ui.editor_screen, ui.export_dialog, ui.main_window
 - при работе/сборке: → settings.json (настройки)
@@ -436,15 +437,16 @@ SVG-иконки и логотип.
 - `test_hint_mark_needs_confirmed_height()` :313
 - `test_shaft_up_to_35()` :324
 - `test_assembly_loads()` :339
-- `test_builtin_profile_keeps_kostya_settings()` :353
+- `test_builtin_profile_keeps_modeler_settings()` :353
 - импортирует: core.params, core.session, core.repository, engine.protocol, engine.fake_worker, engine.worker, core.fit, export.threemf, engine.locate, engine.client, export.print_profiles, paths, core.assembly
 - при работе/сборке: → tests.fake_bpy.bpy (подменяет bpy)
 
-### `tests/test_motion.py` — 37 стр.
+### `tests/test_motion.py` — 48 стр.
 Движение: камера летит по дуге, а выключенная анимация сразу даёт конечное состояние.
 - `test_orbit_roundtrip()` :17
 - `test_blend_reaches_goal_and_keeps_distance()` :22
-- `test_disabled_motion_jumps_to_end()` :33
+- `test_setting_overrides_system()` :33
+- `test_disabled_motion_jumps_to_end()` :44
 - импортирует: ui.motion, ui.viewport
 
 ## Файлы, программы и сборка вне кода

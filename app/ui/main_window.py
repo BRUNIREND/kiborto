@@ -42,6 +42,7 @@ class MainWindow(QMainWindow):
         self.catalog = ParamCatalog.load()
         self.repo = ProjectRepository(database_path())
         self.settings = settings_store.load()
+        motion.set_mode(self.settings.get("motion", "system"))
         self.engine: Optional[GeometryEngine] = None
         self.engine_error: Optional[str] = None
         self.bridge = EngineBridge()
@@ -168,6 +169,7 @@ class MainWindow(QMainWindow):
             changed = dlg.settings.get("blender_path") != self.settings.get("blender_path")
             self.settings.update(dlg.settings)
             settings_store.save(self.settings)
+            motion.set_mode(self.settings.get("motion", "system"))
             if changed or restart:
                 self._start_engine()
 

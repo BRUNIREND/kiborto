@@ -1,6 +1,6 @@
 {
  "meta": {
-  "commit": "116fdba",
+  "commit": "d71651e",
   "branch": "feature/animations",
   "date": "2026-12-25",
   "missing": []
@@ -108,7 +108,7 @@
    "label": "settings",
    "file": "app/core/settings.py",
    "layer": "core",
-   "loc": 32,
+   "loc": 33,
    "desc": "Настройки пользователя (JSON).",
    "symbols": [
     "load",
@@ -304,7 +304,7 @@
    "label": "dialogs",
    "file": "app/ui/dialogs.py",
    "layer": "ui",
-   "loc": 317,
+   "loc": 330,
    "desc": "Модальные окна: новый/открыть проект, подсказка замера, обучение, настройки.",
    "symbols": [
     "NewProjectDialog",
@@ -314,7 +314,7 @@
     "AssemblyDialog",
     "SettingsDialog"
    ],
-   "deg": 11
+   "deg": 12
   },
   {
    "id": "app.ui.editor_screen",
@@ -362,7 +362,7 @@
    "label": "main_window",
    "file": "app/ui/main_window.py",
    "layer": "ui",
-   "loc": 204,
+   "loc": 206,
    "desc": "Главное окно: стартовый экран ↔ редактор; поднимает модуль расчёта и базу.",
    "symbols": [
     "EngineBridge",
@@ -387,9 +387,10 @@
    "label": "motion",
    "file": "app/ui/motion.py",
    "layer": "ui",
-   "loc": 190,
+   "loc": 200,
    "desc": "Короткие переходы: animate/settle, растворение экранов снимком; уважает системную настройку анимации.",
    "symbols": [
+    "set_mode",
     "enabled",
     "stop",
     "running",
@@ -398,7 +399,7 @@
     "ScreenFade",
     "SwapFade"
    ],
-   "deg": 6
+   "deg": 7
   },
   {
    "id": "app.ui.palette",
@@ -568,7 +569,7 @@
     "test_hint_mark_needs_confirmed_height",
     "test_shaft_up_to_35",
     "test_assembly_loads",
-    "test_builtin_profile_keeps_kostya_settings"
+    "test_builtin_profile_keeps_modeler_settings"
    ],
    "deg": 14
   },
@@ -577,11 +578,12 @@
    "label": "test_motion",
    "file": "tests/test_motion.py",
    "layer": "tests",
-   "loc": 37,
+   "loc": 48,
    "desc": "Движение: камера летит по дуге, а выключенная анимация сразу даёт конечное состояние.",
    "symbols": [
     "test_orbit_roundtrip",
     "test_blend_reaches_goal_and_keeps_distance",
+    "test_setting_overrides_system",
     "test_disabled_motion_jumps_to_end"
    ],
    "deg": 2
@@ -1013,6 +1015,12 @@
   {
    "source": "app.ui.dialogs",
    "target": "app.ui.icons",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.ui.dialogs",
+   "target": "app.ui.motion",
    "kind": "imports",
    "why": "импорт"
   },

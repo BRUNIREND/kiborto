@@ -16,10 +16,10 @@ from PySide6.QtWidgets import (
 from app.core.params import ParamCatalog, ParamDef
 from app.core.repository import ProjectRecord, ProjectRepository
 from app.paths import database_path, logs_dir, resource
-from app.ui import icons
+from app.ui import icons, motion
 from app.ui.measure_diagram import MeasureDiagram
 from app.ui.palette import C
-from app.ui.widgets import OverlayDialog, button, label, separator, set_prop
+from app.ui.widgets import OverlayDialog, Toggle, button, label, separator, set_prop
 
 log = logging.getLogger("dialogs")
 
@@ -289,6 +289,19 @@ class SettingsDialog(OverlayDialog):
         self.content.addWidget(label(engine_status, "HintText", wrap=True))
         self.blender = self._path_row("Blender 5.x (необязательно, для разработчиков)", "blender_path",
                                       "Программы (*.exe);;Все файлы (*)")
+        self.content.addWidget(separator())
+        row = QHBoxLayout()
+        names = QVBoxLayout()
+        names.setSpacing(0)
+        names.addWidget(label("Плавные переходы", "FieldLabel"))
+        names.addWidget(label("Окна, панели и камера двигаются мягко, а не рывком", "MutedSmall"))
+        row.addLayout(names, 1)
+        self.motion = Toggle()
+        self.motion.setAccessibleName("Плавные переходы")
+        self.motion.setChecked(motion.enabled())       # пока человек не выбрал сам — как в системе
+        self.motion.toggled.connect(lambda on: self.settings.__setitem__("motion", "on" if on else "off"))
+        row.addWidget(self.motion)
+        self.content.addLayout(row)
         self.content.addWidget(separator())
         self.content.addWidget(label(f"База проектов: {database_path()}", "MutedSmall", wrap=True))
         self.content.addWidget(label(f"Журналы: {logs_dir()}", "MutedSmall", wrap=True))

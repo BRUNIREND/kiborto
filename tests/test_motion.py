@@ -30,6 +30,17 @@ def test_blend_reaches_goal_and_keeps_distance():
     assert abs(mid[1]) > 3.0                                 # короткая дуга через ±180°, а не через 0
 
 
+def test_setting_overrides_system(monkeypatch):
+    monkeypatch.delenv("KIBORTO_NO_MOTION", raising=False)
+    try:
+        motion.set_mode("on")
+        assert motion.enabled()
+        motion.set_mode("off")
+        assert not motion.enabled()
+    finally:
+        motion.set_mode("system")
+
+
 def test_disabled_motion_jumps_to_end(monkeypatch):
     monkeypatch.setenv("KIBORTO_NO_MOTION", "1")
     seen = []
