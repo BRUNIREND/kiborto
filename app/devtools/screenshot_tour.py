@@ -230,7 +230,7 @@ class Tour(QObject):
             dlg = HintDialog(ed, self.w.catalog.get(pid), ed.session.hint_mark(pid))
             dlg.show()
             QApplication.processEvents()
-            dlg.card.grab().save(str(self.out / "hints" / f"{name}.png"))
+            dlg.grab(dlg.card.geometry()).save(str(self.out / "hints" / f"{name}.png"))
             dlg.done(0)
         height.confirmed = was
         self.later(300)

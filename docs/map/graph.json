@@ -1,6 +1,6 @@
 {
  "meta": {
-  "commit": "d71651e",
+  "commit": "3c3f72e",
   "branch": "feature/animations",
   "date": "2026-12-25",
   "missing": []
@@ -321,7 +321,7 @@
    "label": "editor_screen",
    "file": "app/ui/editor_screen.py",
    "layer": "ui",
-   "loc": 311,
+   "loc": 318,
    "desc": "Редактор: панель параметров + 3D. Превью сразу, полное качество через 0,9 с, проверка крепления, выгрузка.",
    "symbols": [
     "TopBar",
@@ -445,7 +445,7 @@
    "label": "theme",
    "file": "app/ui/theme.py",
    "layer": "ui",
-   "loc": 211,
+   "loc": 212,
    "desc": "Цвета, шрифт Manrope, таблица стилей по макетам.",
    "symbols": [
     "load_fonts",
@@ -474,7 +474,7 @@
    "label": "widgets",
    "file": "app/ui/widgets.py",
    "layer": "ui",
-   "loc": 484,
+   "loc": 528,
    "desc": "Общие элементы: карточки, поля, модальные окна, тосты, переключатель.",
    "symbols": [
     "label",
@@ -484,6 +484,7 @@
     "set_prop",
     "add_shadow",
     "Card",
+    "CardBack",
     "NumberField",
     "Spinner",
     "OverlayDialog",

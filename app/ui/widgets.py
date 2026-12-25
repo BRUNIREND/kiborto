@@ -2,10 +2,11 @@
 """Общие элементы интерфейса: карточки, поля, модальные окна, тосты, спиннер."""
 from __future__ import annotations
 
+from functools import lru_cache
 from typing import Callable, List, Optional
 
-from PySide6.QtCore import QEvent, QPoint, QRect, QRectF, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QPainter, QPen
+from PySide6.QtCore import QEvent, QObject, QPoint, QRect, QRectF, QSize, Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QPainter, QPen, QPixmap, QRegion
 from PySide6.QtWidgets import (QAbstractButton, 
     QDialog, QFrame, QGraphicsDropShadowEffect, QHBoxLayout, QLabel, QLineEdit,
     QPushButton, QToolButton, QVBoxLayout, QWidget,
@@ -71,11 +72,52 @@ def add_shadow(widget: QWidget, blur: int = 36, dy: int = 8, alpha: int = 28) ->
 
 
 class Card(QFrame):
+    """Карточка. С тенью (shadow=True) сама прозрачная: фон, рамку и тень рисует под ней CardBack."""
+
     def __init__(self, parent=None, shadow: bool = True, name: str = "Card"):
         super().__init__(parent)
-        self.setObjectName(name)
-        if shadow:
-            add_shadow(self)
+        self.look = name
+        self.setObjectName(name + "Flat" if shadow else name)
+
+
+@lru_cache(maxsize=12)
+def _card_picture(name: str, width: int, height: int, ratio: float) -> QPixmap:
+    """Готовая карточка с тенью. Эффект тени Qt считает размытие заново на каждой перерисовке
+    (10–15 мс), поэтому считаем один раз на размер, а дальше рисуем картинку."""
+    m = CardBack.MARGIN
+    stage = QWidget()
+    sample = QFrame(stage)
+    sample.setObjectName(name)
+    sample.setGeometry(m, m, width, height)
+    add_shadow(sample)
+    stage.resize(width + 2 * m, height + 2 * m)
+    stage.ensurePolished()
+    pic = QPixmap(round(stage.width() * ratio), round(stage.height() * ratio))
+    pic.setDevicePixelRatio(ratio)
+    pic.fill(Qt.transparent)
+    stage.render(pic, QPoint(0, 0), QRegion(), QWidget.DrawChildren)
+    return pic
+
+
+class CardBack(QObject):
+    """Подложка карточки: рисует её родитель в своём paintEvent (back.paint(p))."""
+    MARGIN = 48                                  # размытие 36 + сдвиг тени 8 с запасом
+
+    def __init__(self, host: QWidget, card: Card):
+        super().__init__(host)
+        self._host, self._card = host, card
+        card.installEventFilter(self)
+
+    def eventFilter(self, obj, ev):
+        if ev.type() in (QEvent.Move, QEvent.Resize):
+            self._host.update()                  # тень шире самой карточки
+        return False
+
+    def paint(self, p: QPainter) -> None:
+        card, m = self._card, self.MARGIN
+        if card.width() > 0 and card.height() > 0:
+            pic = _card_picture(card.look, card.width(), card.height(), self._host.devicePixelRatioF())
+            p.drawPixmap(card.mapTo(self._host, QPoint(-m, -m)), pic)
 
 
 class NumberField(QFrame):
@@ -164,6 +206,7 @@ class OverlayDialog(QDialog):
         self.card = Card(self, shadow=True, name="DialogCard")
         self.card.setFixedWidth(width)
         outer.addWidget(self.card, 0, Qt.AlignCenter)
+        self._back = CardBack(self, self.card)
 
         self.body = QVBoxLayout(self.card)
         self.body.setContentsMargins(26, 22, 26, 20)
@@ -225,6 +268,7 @@ class OverlayDialog(QDialog):
     def paintEvent(self, _):
         p = QPainter(self)
         p.fillRect(self.rect(), C.TINT)
+        self._back.paint(p)
 
     def keyPressEvent(self, ev):
         if self._leaving or (ev.key() == Qt.Key_Escape and not self._closable):

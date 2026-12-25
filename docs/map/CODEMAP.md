@@ -1,6 +1,6 @@
 # CODEMAP — Kiborto
 
-Сгенерировано `scripts/dev/build_map.py` — ветка `feature/animations`, коммит `d71651e`, 2026-12-25. 36 модулей, 6724 строк. Не править руками: поправь код или `scripts/dev/map_extras.json` и перезапусти.
+Сгенерировано `scripts/dev/build_map.py` — ветка `feature/animations`, коммит `3c3f72e`, 2026-12-25. 36 модулей, 6776 строк. Не править руками: поправь код или `scripts/dev/map_extras.json` и перезапусти.
 
 Окно (PySide6) и расчёт формы — разные процессы: `engine/client` запускает `engine/worker` (в сборке это тот же `main.py --geometry-worker`) и обменивается кадрами через stdin/stdout. Воркер открывает `assets/shell.blend` и отдаёт треугольники и результат проверки крепления. Поля врача, входы модели и проверка крепления описаны в `app/config/params.json`.
 
@@ -34,12 +34,12 @@
 - импортирует: core.params, core.repository, paths, ui.icons, ui.motion, ui.measure_diagram, ui.palette, ui.widgets
 - импортируют: devtools.screenshot_tour, ui.editor_screen, ui.export_dialog, ui.main_window
 
-### `app/ui/editor_screen.py` — 311 стр.
+### `app/ui/editor_screen.py` — 318 стр.
 Редактор: панель параметров + 3D. Превью сразу, полное качество через 0,9 с, проверка крепления, выгрузка.
 - class `TopBar` :31  
   методы: __init__
 - class `EditorScreen` :56  
-  методы: __init__, _save_advanced, open_session, _on_edit, _on_commit, show_hint, _request_model, _request_refine, on_engine_event, show_fit_problem, engine_replaced, show_engine_unavailable, _restart_engine, save, export
+  методы: __init__, paintEvent, _save_advanced, open_session, _on_edit, _on_commit, show_hint, _request_model, _request_refine, on_engine_event, show_fit_problem, engine_replaced, show_engine_unavailable, _restart_engine, save, export
 - импортирует: core.settings, core.fit, core.params, core.repository, core.session, engine.client, ui.icons, ui.dialogs, ui.export_dialog, ui.params_panel, ui.viewport, ui.widgets
 - импортируют: ui.main_window
 
@@ -118,11 +118,11 @@ SVG-иконки и логотип.
 - импортирует: ui.icons, ui.motion, ui.widgets
 - импортируют: ui.main_window
 
-### `app/ui/theme.py` — 211 стр.
+### `app/ui/theme.py` — 212 стр.
 Цвета, шрифт Manrope, таблица стилей по макетам.
 - `load_fonts()` :30 — Подхватывает шрифты из assets/fonts (если дизайнер их положит).
 - `font_stack()` :49
-- `apply_theme()` :192
+- `apply_theme()` :193
 - импортирует: paths, ui.palette
 - импортируют: main.py, ui.export_dialog, ui.measure_diagram, ui.viewport, ui.widgets
 
@@ -138,34 +138,37 @@ SVG-иконки и логотип.
 - импортируют: ui.editor_screen, tests.test_motion
 - при работе/сборке: → PyVista / VTK (рендер)
 
-### `app/ui/widgets.py` — 484 стр.
+### `app/ui/widgets.py` — 528 стр.
 Общие элементы: карточки, поля, модальные окна, тосты, переключатель.
-- `label()` :18
-- `separator()` :26
-- `button()` :32
-- `icon_button()` :41
-- `set_prop()` :54 — Динамическое свойство для QSS + перерисовка стиля.
-- `add_shadow()` :64 — Мягкая тень. Не применять к виджетам, внутри которых есть 3D-вьюпорт.
-- class `Card` :73  
+- `label()` :19
+- `separator()` :27
+- `button()` :33
+- `icon_button()` :42
+- `set_prop()` :55 — Динамическое свойство для QSS + перерисовка стиля.
+- `add_shadow()` :65 — Мягкая тень. Не применять к виджетам, внутри которых есть 3D-вьюпорт.
+- class `Card` :74 — Карточка. С тенью (shadow=True) сама прозрачная: фон, рамку и тень рисует под ней CardBack.  
   методы: __init__
-- class `NumberField` :81 — Поле ввода числа с единицей измерения внутри рамки, как на макете.  
+- `_card_picture()` :84 — Готовая карточка с тенью. Эффект тени Qt считает размытие заново на каждой перерисовке
+- class `CardBack` :102 — Подложка карточки: рисует её родитель в своём paintEvent (back.paint(p)).  
+  методы: __init__, eventFilter, paint
+- class `NumberField` :123 — Поле ввода числа с единицей измерения внутри рамки, как на макете.  
   методы: __init__, eventFilter, set_text, set_state
-- class `Spinner` :117 — Маленький вращающийся индикатор загрузки.  
+- class `Spinner` :159 — Маленький вращающийся индикатор загрузки.  
   методы: __init__, _tick, paintEvent
-- class `OverlayDialog` :144 — Модальное окно поверх главного: затемнённая подложка во всё окно  
+- class `OverlayDialog` :186 — Модальное окно поверх главного: затемнённая подложка во всё окно  
   методы: __init__, showEvent, _appear, done, paintEvent, keyPressEvent, reject, force_close
-- class `MessageDialog` :244 — Сообщение или вопрос с набором кнопок. exec() возвращает индекс кнопки (или -1).  
+- class `MessageDialog` :288 — Сообщение или вопрос с набором кнопок. exec() возвращает индекс кнопки (или -1).  
   методы: __init__, _pick, ask, info
-- class `Toast` :282 — Короткое уведомление («Проект сохранён»): плашка с галочкой по центру верхней панели, исчезает сама.  
+- class `Toast` :326 — Короткое уведомление («Проект сохранён»): плашка с галочкой по центру верхней панели, исчезает сама.  
   методы: __init__, showEvent, _step, _leave, show_text
-- class `Toggle` :323 — Переключатель-«таблетка», как «Расширенный» в слайсерах.  
+- class `Toggle` :367 — Переключатель-«таблетка», как «Расширенный» в слайсерах.  
   методы: __init__, _slide, _set_pos, paintEvent
-- class `Reveal` :363 — Раздвижной блок: содержимое не сжимается, а открывается сверху вниз.  
+- class `Reveal` :407 — Раздвижной блок: содержимое не сжимается, а открывается сверху вниз.  
   методы: __init__, _limit, _set_height, set_open, _release, _opened, _closed
-- `fade_in()` :416 — Мягкое появление при смене состояния (v2: движение только на смене состояний, 150–200 мс).
-- class `FitBanner` :432 — Плашка «Крепление не помещается»: иконка, заголовок, текст и «Показать место».  
+- `fade_in()` :460 — Мягкое появление при смене состояния (v2: движение только на смене состояний, 150–200 мс).
+- class `FitBanner` :476 — Плашка «Крепление не помещается»: иконка, заголовок, текст и «Показать место».  
   методы: __init__, set_fit
-- class `Pill` :469 — Плашка-«таблетка» (индикатор расчёта, легенда): скругление рисуем сами — QSS у QFrame внутри  
+- class `Pill` :513 — Плашка-«таблетка» (индикатор расчёта, легенда): скругление рисуем сами — QSS у QFrame внутри  
   методы: __init__, paintEvent
 - импортирует: ui.icons, ui.motion, ui.theme
 - импортируют: devtools.screenshot_tour, ui.dialogs, ui.editor_screen, ui.export_dialog, ui.main_window, ui.params_panel, ui.start_screen, ui.viewport
