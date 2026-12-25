@@ -14,8 +14,8 @@ import tempfile
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from PySide6.QtCore import QObject, QPoint, QRect, QTimer
-from PySide6.QtGui import QImage, QPainter
+from PySide6.QtCore import QObject, QPoint, QTimer
+from PySide6.QtGui import QPainter
 from PySide6.QtWidgets import QApplication, QLabel
 
 log = logging.getLogger("tour")
@@ -76,6 +76,8 @@ class Tour(QObject):
                 lb.setText(lb.text().replace(home, "C:\\Users\\doctor"))
 
     def shot(self, name: str, overlay=None):
+        from app.ui import motion
+        motion.settle()                      # снимок — всегда законченное состояние, а не середина перехода
         self.hide_user_paths(self.w)
         if overlay is not None:
             self.hide_user_paths(overlay)
@@ -85,14 +87,12 @@ class Tour(QObject):
         vp = self.w.editor.viewport
         if (self.w.stack.currentWidget() is self.w.editor and vp.plotter is not None
                 and vp.stack.currentWidget() is vp.plotter.interactor):
+            p.end()
             try:
-                img = vp.plotter.screenshot(return_img=True)
-                h, wdt = img.shape[:2]
-                qimg = QImage(img.tobytes(), wdt, h, 3 * wdt, QImage.Format_RGB888)
-                widget = vp.plotter.interactor
-                p.drawImage(QRect(widget.mapTo(self.w, QPoint(0, 0)), widget.size()), qimg)
+                vp.paint_3d(pm, self.w)
             except Exception:
                 log.exception("Не удалось снять 3D-вид")
+            p = QPainter(pm)
         if overlay is not None:
             off = overlay.mapToGlobal(QPoint(0, 0)) - self.w.mapToGlobal(QPoint(0, 0))
             p.drawPixmap(off, overlay.grab())

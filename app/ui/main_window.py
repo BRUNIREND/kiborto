@@ -6,8 +6,8 @@ import logging
 from typing import Optional
 
 from PySide6.QtCore import QObject, QSize, Signal
-from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import QMainWindow, QStackedWidget
+from PySide6.QtGui import QIcon, QPixmap
+from PySide6.QtWidgets import QMainWindow, QStackedWidget, QWidget
 
 from app.core import assembly, settings as settings_store
 from app.core.params import ParamCatalog
@@ -16,7 +16,7 @@ from app.core.session import ProjectSession
 from app.engine.client import GeometryEngine
 from app.engine.locate import EngineNotFound, locate
 from app.paths import database_path, resource
-from app.ui import icons
+from app.ui import icons, motion
 from app.ui.dialogs import AssemblyDialog, GuideDialog, HintDialog, NewProjectDialog, OpenProjectDialog, SettingsDialog
 from app.ui.editor_screen import EditorScreen
 from app.ui.start_screen import StartScreen
@@ -128,13 +128,30 @@ class MainWindow(QMainWindow):
         self._open_editor(session)
 
     def _open_editor(self, session: ProjectSession) -> None:
+        cover = motion.ScreenFade.cover(self.stack, self._snapshot)
         self.editor.open_session(session)
-        self.stack.setCurrentWidget(self.editor)
+        self._show_screen(self.editor, cover)
 
     def back_to_start(self) -> None:
         if self._confirm_leave():
+            cover = motion.ScreenFade.cover(self.stack, self._snapshot)
             self.editor.session = None
-            self.stack.setCurrentWidget(self.start)
+            self._show_screen(self.start, cover)
+
+    def _snapshot(self) -> QPixmap:
+        """Снимок текущего экрана вместе с 3D-видом."""
+        shot = self.stack.grab()
+        if self.stack.currentWidget() is self.editor:
+            try:
+                self.editor.viewport.paint_3d(shot, self.stack)
+            except Exception:
+                log.debug("3D-вид не попал в снимок перехода", exc_info=True)
+        return shot
+
+    def _show_screen(self, screen: QWidget, cover: Optional[motion.ScreenFade]) -> None:
+        self.stack.setCurrentWidget(screen)
+        if cover is not None:
+            cover.leave()
 
     def show_guide(self) -> None:
         plan = assembly.load()

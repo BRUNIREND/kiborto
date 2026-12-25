@@ -1,7 +1,7 @@
 {
  "meta": {
-  "commit": "8b777ea",
-  "branch": "feature/blender-engine-ui",
+  "commit": "116fdba",
+  "branch": "feature/animations",
   "date": "2026-12-25",
   "missing": []
  },
@@ -168,7 +168,7 @@
     "prepare_data_dir",
     "Tour"
    ],
-   "deg": 6
+   "deg": 7
   },
   {
    "id": "app.engine.client",
@@ -362,13 +362,13 @@
    "label": "main_window",
    "file": "app/ui/main_window.py",
    "layer": "ui",
-   "loc": 187,
+   "loc": 204,
    "desc": "Главное окно: стартовый экран ↔ редактор; поднимает модуль расчёта и базу.",
    "symbols": [
     "EngineBridge",
     "MainWindow"
    ],
-   "deg": 15
+   "deg": 16
   },
   {
    "id": "app.ui.measure_diagram",
@@ -381,6 +381,24 @@
     "MeasureDiagram"
    ],
    "deg": 4
+  },
+  {
+   "id": "app.ui.motion",
+   "label": "motion",
+   "file": "app/ui/motion.py",
+   "layer": "ui",
+   "loc": 190,
+   "desc": "Короткие переходы: animate/settle, растворение экранов снимком; уважает системную настройку анимации.",
+   "symbols": [
+    "enabled",
+    "stop",
+    "running",
+    "animate",
+    "settle",
+    "ScreenFade",
+    "SwapFade"
+   ],
+   "deg": 6
   },
   {
    "id": "app.ui.palette",
@@ -400,7 +418,7 @@
    "label": "params_panel",
    "file": "app/ui/params_panel.py",
    "layer": "ui",
-   "loc": 204,
+   "loc": 214,
    "desc": "Поля параметров (диапазон, «не подтверждено», ошибка с иконкой), «Расширенный», плашка проверки крепления с «Показать место».",
    "symbols": [
     "ParamRow",
@@ -413,13 +431,13 @@
    "label": "start_screen",
    "file": "app/ui/start_screen.py",
    "layer": "ui",
-   "loc": 114,
+   "loc": 128,
    "desc": "Стартовый экран: три карточки-действия.",
    "symbols": [
     "StartCard",
     "StartScreen"
    ],
-   "deg": 3
+   "deg": 4
   },
   {
    "id": "app.ui.theme",
@@ -440,19 +458,22 @@
    "label": "viewport",
    "file": "app/ui/viewport.py",
    "layer": "ui",
-   "loc": 449,
+   "loc": 572,
    "desc": "3D на PyVista/VTK: оболочка и крепление, легенда, индикатор расчёта, подсветка проблемного сечения.",
    "symbols": [
+    "orbit",
+    "from_orbit",
+    "blend_view",
     "ViewportCard"
    ],
-   "deg": 5
+   "deg": 7
   },
   {
    "id": "app.ui.widgets",
    "label": "widgets",
    "file": "app/ui/widgets.py",
    "layer": "ui",
-   "loc": 382,
+   "loc": 484,
    "desc": "Общие элементы: карточки, поля, модальные окна, тосты, переключатель.",
    "symbols": [
     "label",
@@ -468,11 +489,12 @@
     "MessageDialog",
     "Toast",
     "Toggle",
+    "Reveal",
     "fade_in",
     "FitBanner",
     "Pill"
    ],
-   "deg": 10
+   "deg": 11
   },
   {
    "id": "tests.fake_bpy.bpy",
@@ -549,6 +571,20 @@
     "test_builtin_profile_keeps_kostya_settings"
    ],
    "deg": 14
+  },
+  {
+   "id": "tests.test_motion",
+   "label": "test_motion",
+   "file": "tests/test_motion.py",
+   "layer": "tests",
+   "loc": 37,
+   "desc": "Движение: камера летит по дуге, а выключенная анимация сразу даёт конечное состояние.",
+   "symbols": [
+    "test_orbit_roundtrip",
+    "test_blend_reaches_goal_and_keeps_distance",
+    "test_disabled_motion_jumps_to_end"
+   ],
+   "deg": 2
   },
   {
    "id": "params.json",
@@ -868,6 +904,12 @@
   },
   {
    "source": "app.devtools.screenshot_tour",
+   "target": "app.ui.motion",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.devtools.screenshot_tour",
    "target": "app.core.session",
    "kind": "imports",
    "why": "импорт"
@@ -1174,6 +1216,12 @@
   },
   {
    "source": "app.ui.main_window",
+   "target": "app.ui.motion",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.ui.main_window",
    "target": "app.ui.dialogs",
    "kind": "imports",
    "why": "импорт"
@@ -1252,6 +1300,12 @@
   },
   {
    "source": "app.ui.start_screen",
+   "target": "app.ui.motion",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.ui.start_screen",
    "target": "app.ui.widgets",
    "kind": "imports",
    "why": "импорт"
@@ -1276,6 +1330,12 @@
   },
   {
    "source": "app.ui.viewport",
+   "target": "app.ui.motion",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.ui.viewport",
    "target": "app.ui.theme",
    "kind": "imports",
    "why": "импорт"
@@ -1289,6 +1349,12 @@
   {
    "source": "app.ui.widgets",
    "target": "app.ui.icons",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.ui.widgets",
+   "target": "app.ui.motion",
    "kind": "imports",
    "why": "импорт"
   },
@@ -1385,6 +1451,18 @@
   {
    "source": "tests.test_core",
    "target": "app.core.assembly",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "tests.test_motion",
+   "target": "app.ui.motion",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "tests.test_motion",
+   "target": "app.ui.viewport",
    "kind": "imports",
    "why": "импорт"
   },

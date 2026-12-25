@@ -11,7 +11,7 @@ from app.core.params import ParamCatalog, fmt
 from app.core.session import ProjectSession
 from app.ui import icons
 from app.ui.palette import C
-from app.ui.widgets import Card, FitBanner, NumberField, Toggle, button, label, separator, set_prop
+from app.ui.widgets import Card, FitBanner, NumberField, Reveal, Toggle, button, label, separator, set_prop
 
 
 class ParamRow:
@@ -67,10 +67,9 @@ class ParamRow:
         self.help.clicked.connect(lambda: panel.helpRequested.emit(pid))
 
     def set_visible(self, on: bool) -> None:
+        """Открыт ли блок, где стоит строка (сами виджеты прячет Reveal)."""
         self._visible = on
-        for w in (self.holder, self.field, self.help):
-            w.setVisible(on)
-        self.error.setVisible(on and bool(self.error_text.text()))
+        self.error.setVisible(bool(self.error_text.text()))
 
 
 class ParamsPanel(Card):
@@ -113,11 +112,11 @@ class ParamsPanel(Card):
         root.addSpacing(8)
 
         content = QWidget()
-        grid = QGridLayout(content)
-        grid.setContentsMargins(0, 0, 4, 0)
-        grid.setHorizontalSpacing(14)
-        grid.setVerticalSpacing(4)
-        grid.setColumnStretch(0, 1)
+        column = QVBoxLayout(content)
+        column.setContentsMargins(0, 0, 4, 0)
+        column.setSpacing(4)
+        grid = self._make_grid()
+        column.addLayout(grid)
         self.rows: Dict[str, ParamRow] = {}
         row = 0
         for p in catalog.basic():
@@ -126,18 +125,23 @@ class ParamsPanel(Card):
             grid.setRowMinimumHeight(row * 2 + 1, 4)       # зазор между параметрами / место для ошибки
             row += 1
         # Дополнительные — только в расширенном режиме
+        extra = QWidget()
+        grid = self._make_grid()
+        extra.setLayout(grid)
         self.adv_title = label("Дополнительные параметры оболочки и крепления", "SubSection", wrap=True)
-        grid.addWidget(self.adv_title, row * 2, 0, 1, 3)
-        self._adv_title_row = row * 2
-        row += 1
+        grid.addWidget(self.adv_title, 0, 0, 1, 3)
+        grid.setRowMinimumHeight(0, 34)
         self._adv_rows = []
-        for p in catalog.advanced():
+        for row, p in enumerate(catalog.advanced(), start=1):
             self.rows[p.id] = ParamRow(grid, row, p.id, p.label, p.unit, self, p.min, p.max)
-            self._adv_rows.append((self.rows[p.id], row))
-            row += 1
-        self._grid = grid
-        grid.setRowStretch(row * 2, 1)                      # лишнее место — вниз, а не между строками
-        self._apply_advanced(advanced)
+            grid.setRowMinimumHeight(row * 2, 50)
+            grid.setRowMinimumHeight(row * 2 + 1, 4)
+            self._adv_rows.append(self.rows[p.id])
+        self.adv_box = Reveal(extra, opened=advanced and bool(self._adv_rows))
+        column.addWidget(self.adv_box)
+        column.addStretch(1)                                # лишнее место — вниз, а не между строками
+        for r in self._adv_rows:
+            r.set_visible(advanced)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
@@ -162,17 +166,23 @@ class ParamsPanel(Card):
         root.addSpacing(8)
         root.addWidget(self.export_btn)
 
+    @staticmethod
+    def _make_grid() -> QGridLayout:
+        grid = QGridLayout()
+        grid.setContentsMargins(0, 0, 0, 0)
+        grid.setHorizontalSpacing(14)
+        grid.setVerticalSpacing(4)
+        grid.setColumnStretch(0, 1)
+        return grid
+
     def _on_advanced(self, on: bool) -> None:
         self._apply_advanced(on)
         self.advancedToggled.emit(on)
 
     def _apply_advanced(self, on: bool) -> None:
-        self.adv_title.setVisible(on and bool(self._adv_rows))
-        self._grid.setRowMinimumHeight(self._adv_title_row, 34 if on else 0)
-        for r, i in self._adv_rows:
+        for r in self._adv_rows:
             r.set_visible(on)
-            self._grid.setRowMinimumHeight(i * 2, 50 if on else 0)
-            self._grid.setRowMinimumHeight(i * 2 + 1, 4 if on else 0)
+        self.adv_box.set_open(on and bool(self._adv_rows))
 
     def show_advanced(self) -> None:
         """Открыть расширенный режим (например, если ошибка в дополнительном параметре)."""

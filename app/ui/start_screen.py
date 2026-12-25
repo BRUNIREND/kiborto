@@ -6,7 +6,7 @@ from PySide6.QtCore import QPointF, Qt, Signal
 from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPolygonF
 from PySide6.QtWidgets import QFrame, QGraphicsBlurEffect, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
-from app.ui import icons
+from app.ui import icons, motion
 from app.ui.widgets import add_shadow, label
 
 
@@ -55,6 +55,7 @@ class StartScreen(QWidget):
         self.setObjectName("StartScreen")
         self.setAttribute(Qt.WA_StyledBackground, True)
 
+        self._swap = None
         self.inner = QWidget(self)
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -89,13 +90,26 @@ class StartScreen(QWidget):
         lay.addStretch(4)
 
     def set_blurred(self, on: bool) -> None:
-        """Размытие фона под модальным окном (как на макетах 02/03)."""
+        """Размытие фона под модальным окном (как на макетах 02/03), с мягким переходом."""
+        soft = motion.enabled() and self.isVisible()
+        before = self.grab() if soft else None
+        if self._swap is not None:                  # прежний переход не закончился — он уже на снимке
+            motion.stop(self._swap, "swap")
+            self._swap.remove()
+            self._swap = None
         if on:
             eff = QGraphicsBlurEffect(self.inner)
             eff.setBlurRadius(9)
             self.inner.setGraphicsEffect(eff)
         else:
             self.inner.setGraphicsEffect(None)
+        if soft:
+            self._swap = motion.SwapFade(self, before, self.grab())
+            self._swap.play(self._swap_done)
+
+    def _swap_done(self) -> None:
+        self._swap.remove()
+        self._swap = None
 
     def paintEvent(self, ev):
         """Световые полосы по диагонали, как блики на стекле в макете."""
