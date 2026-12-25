@@ -58,3 +58,12 @@ docs/screens/export_test.*
 
 # Проверочная нарезка из слайсера
 g_code/
+
+# Индекс codegraph: локальный, у каждого свой
+.codegraph/
+
+# Рабочие файлы моделлера в корне (в репозитории только assets/shell.blend)
+/*.blend
+/*.blend1
+/*.3mf
+/*.stl
