@@ -2,16 +2,17 @@
 """Общие элементы интерфейса: карточки, поля, модальные окна, тосты, спиннер."""
 from __future__ import annotations
 
+from functools import lru_cache
 from typing import Callable, List, Optional
 
-from PySide6.QtCore import QEvent, QPoint, QRect, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QPainter, QPen
+from PySide6.QtCore import QEvent, QObject, QPoint, QRect, QRectF, QSize, Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QPainter, QPen, QPixmap, QRegion
 from PySide6.QtWidgets import (QAbstractButton, 
     QDialog, QFrame, QGraphicsDropShadowEffect, QHBoxLayout, QLabel, QLineEdit,
     QPushButton, QToolButton, QVBoxLayout, QWidget,
 )
 
-from app.ui import icons
+from app.ui import icons, motion
 from app.ui.theme import C
 
 
@@ -71,11 +72,52 @@ def add_shadow(widget: QWidget, blur: int = 36, dy: int = 8, alpha: int = 28) ->
 
 
 class Card(QFrame):
+    """Карточка. С тенью (shadow=True) сама прозрачная: фон, рамку и тень рисует под ней CardBack."""
+
     def __init__(self, parent=None, shadow: bool = True, name: str = "Card"):
         super().__init__(parent)
-        self.setObjectName(name)
-        if shadow:
-            add_shadow(self)
+        self.look = name
+        self.setObjectName(name + "Flat" if shadow else name)
+
+
+@lru_cache(maxsize=12)
+def _card_picture(name: str, width: int, height: int, ratio: float) -> QPixmap:
+    """Готовая карточка с тенью. Эффект тени Qt считает размытие заново на каждой перерисовке
+    (10–15 мс), поэтому считаем один раз на размер, а дальше рисуем картинку."""
+    m = CardBack.MARGIN
+    stage = QWidget()
+    sample = QFrame(stage)
+    sample.setObjectName(name)
+    sample.setGeometry(m, m, width, height)
+    add_shadow(sample)
+    stage.resize(width + 2 * m, height + 2 * m)
+    stage.ensurePolished()
+    pic = QPixmap(round(stage.width() * ratio), round(stage.height() * ratio))
+    pic.setDevicePixelRatio(ratio)
+    pic.fill(Qt.transparent)
+    stage.render(pic, QPoint(0, 0), QRegion(), QWidget.DrawChildren)
+    return pic
+
+
+class CardBack(QObject):
+    """Подложка карточки: рисует её родитель в своём paintEvent (back.paint(p))."""
+    MARGIN = 48                                  # размытие 36 + сдвиг тени 8 с запасом
+
+    def __init__(self, host: QWidget, card: Card):
+        super().__init__(host)
+        self._host, self._card = host, card
+        card.installEventFilter(self)
+
+    def eventFilter(self, obj, ev):
+        if ev.type() in (QEvent.Move, QEvent.Resize):
+            self._host.update()                  # тень шире самой карточки
+        return False
+
+    def paint(self, p: QPainter) -> None:
+        card, m = self._card, self.MARGIN
+        if card.width() > 0 and card.height() > 0:
+            pic = _card_picture(card.look, card.width(), card.height(), self._host.devicePixelRatioF())
+            p.drawPixmap(card.mapTo(self._host, QPoint(-m, -m)), pic)
 
 
 class NumberField(QFrame):
@@ -148,6 +190,7 @@ class OverlayDialog(QDialog):
     Сделано отдельным прозрачным окном верхнего уровня, а не дочерним виджетом:
     иначе 3D-вьюпорт (нативное OpenGL-окно) рисуется поверх подложки.
     """
+    RISE = 10
 
     def __init__(self, parent: QWidget, title: str, subtitle: str = "", width: int = 520,
                  closable: bool = True):
@@ -156,12 +199,14 @@ class OverlayDialog(QDialog):
         self.setModal(True)
         self._host = parent.window()
         self._closable = closable
+        self._leaving = False
 
         outer = QVBoxLayout(self)
         outer.setAlignment(Qt.AlignCenter)
         self.card = Card(self, shadow=True, name="DialogCard")
         self.card.setFixedWidth(width)
         outer.addWidget(self.card, 0, Qt.AlignCenter)
+        self._back = CardBack(self, self.card)
 
         self.body = QVBoxLayout(self.card)
         self.body.setContentsMargins(26, 22, 26, 20)
@@ -197,13 +242,36 @@ class OverlayDialog(QDialog):
         top_left = host.mapToGlobal(QPoint(0, 0))
         self.setGeometry(QRect(top_left, host.size()))
         super().showEvent(ev)
+        if not ev.spontaneous():                    # не при разворачивании свёрнутого окна
+            self._leaving = False
+            motion.animate(self, "fade", self._appear, 0.0, 1.0, motion.BASE)
+
+    def _appear(self, t: float) -> None:
+        """Подложка и карточка проявляются, карточка приподнимается на RISE пикселей."""
+        self.setWindowOpacity(t)
+        area = self.layout().contentsRect()
+        x = area.x() + (area.width() - self.card.width()) // 2
+        y = area.y() + (area.height() - self.card.height()) // 2
+        self.card.move(x, y + round((1.0 - t) * self.RISE))
+
+    def done(self, result: int) -> None:
+        """Любое закрытие (accept, reject, крестик, Esc): сначала гаснем, потом закрываемся."""
+        if self._leaving:
+            return
+        if not self.isVisible() or not motion.enabled():
+            super().done(result)
+            return
+        self._leaving = True
+        motion.animate(self, "fade", self.setWindowOpacity, self.windowOpacity(), 0.0, motion.FAST,
+                       done=lambda: QDialog.done(self, result))
 
     def paintEvent(self, _):
         p = QPainter(self)
         p.fillRect(self.rect(), C.TINT)
+        self._back.paint(p)
 
     def keyPressEvent(self, ev):
-        if ev.key() == Qt.Key_Escape and not self._closable:
+        if self._leaving or (ev.key() == Qt.Key_Escape and not self._closable):
             ev.ignore()
             return
         super().keyPressEvent(ev)
@@ -276,8 +344,20 @@ class Toast(QFrame):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.addWidget(pill)
         self.adjustSize()
-        self.move(host.mapToGlobal(QPoint(host.width() // 2 - self.width() // 2, 40 - self.height() // 2 + 2)))
-        QTimer.singleShot(ms, self.close)
+        self._place = host.mapToGlobal(QPoint(host.width() // 2 - self.width() // 2, 40 - self.height() // 2 + 2))
+        self.move(self._place)
+        QTimer.singleShot(ms, self._leave)
+
+    def showEvent(self, ev):
+        super().showEvent(ev)
+        motion.animate(self, "fade", self._step, 0.0, 1.0, motion.BASE)
+
+    def _step(self, t: float) -> None:
+        self.setWindowOpacity(t)
+        self.move(self._place - QPoint(0, round((1.0 - t) * 8)))
+
+    def _leave(self) -> None:
+        motion.animate(self, "fade", self._step, 1.0, 0.0, motion.BASE, motion.IN_OUT, self.close)
 
     @classmethod
     def show_text(cls, parent: QWidget, text: str) -> None:
@@ -293,30 +373,102 @@ class Toggle(QAbstractButton):
         self.setCursor(Qt.PointingHandCursor)
         self.setFocusPolicy(Qt.StrongFocus)
         self.setFixedSize(44, 26)               # v2: место под кольцо фокуса
+        self._pos = 0.0                          # 0 — выключен, 1 — включён, между — кружок в пути
+        self.toggled.connect(self._slide)
+
+    def _slide(self, on: bool) -> None:
+        end = 1.0 if on else 0.0
+        if self.isVisible():
+            motion.animate(self, "slide", self._set_pos, self._pos, end, 160, motion.IN_OUT)
+        else:
+            motion.stop(self, "slide")
+            self._set_pos(end)
+
+    def _set_pos(self, pos: float) -> None:
+        self._pos = pos
+        self.update()
 
     def paintEvent(self, _):
-        from PySide6.QtGui import QColor, QPainter
-        from app.ui.theme import C
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        on = self.isChecked()
+        t = self._pos
         if self.hasFocus():                          # кольцо фокуса с клавиатуры
-            from PySide6.QtGui import QPen
             p.setPen(QPen(QColor(C.FOCUS), 2))
             p.setBrush(Qt.NoBrush)
             p.drawRoundedRect(self.rect().adjusted(1, 1, -1, -1), 12, 12)
         p.setPen(Qt.NoPen)
-        p.setBrush(QColor(C.ACCENT if on else C.FIELD_BORDER))
+        a, b = QColor(C.FIELD_BORDER), QColor(C.ACCENT)
+        p.setBrush(QColor(*(round(x + (y - x) * t) for x, y in zip(a.getRgb()[:3], b.getRgb()[:3]))))
         p.drawRoundedRect(self.rect().adjusted(2, 2, -2, -2), 11, 11)
         p.setBrush(QColor("white"))
-        x = self.width() - 21 if on else 5
-        p.drawEllipse(x, 5, 16, 16)
+        p.drawEllipse(QRectF(5 + (self.width() - 26) * t, 5, 16, 16))
+
+
+class Reveal(QWidget):
+    """Раздвижной блок: содержимое не сжимается, а открывается сверху вниз."""
+    FREE = 16777215                              # QWIDGETSIZE_MAX — высота не ограничена
+
+    def __init__(self, inner: QWidget, opened: bool = False, hold: Optional[QWidget] = None):
+        """hold — сосед сверху: на время движения его высота закреплена, чтобы раскладка его не сжимала."""
+        super().__init__()
+        self.inner = inner
+        self._hold = hold
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.addWidget(inner)
+        self.setVisible(opened)
+
+    def _limit(self, w: QWidget, lo: int, hi: int) -> None:
+        w.setMinimumHeight(lo)
+        w.setMaximumHeight(hi)
+
+    def _set_height(self, h: float) -> None:
+        self._limit(self, round(h), round(h))
+
+    def set_open(self, on: bool) -> None:
+        now = self.height() if self.isVisible() else 0
+        parent = self.parentWidget()
+        if not motion.enabled() or parent is None or not parent.isVisible():
+            motion.stop(self, "open")
+            self._release()
+            self.setVisible(on)
+            return
+        self._limit(self.inner, 0, self.FREE)
+        self._set_height(now)
+        self.show()
+        if parent.layout() is not None:
+            parent.layout().activate()           # узнать настоящую ширину: от неё зависит перенос строк
+        lay = self.inner.layout()
+        lay.activate()
+        full = max(lay.totalSizeHint().height(), lay.totalMinimumSize().height())
+        if lay.hasHeightForWidth():
+            full = max(lay.totalHeightForWidth(self.width()), lay.totalMinimumSize().height())
+        if self._hold is not None:
+            self._hold.setMinimumHeight(self._hold.height())
+        self._limit(self.inner, full, full)      # само содержимое на время движения не меняется
+        motion.animate(self, "open", self._set_height, now, full if on else 0, motion.SCREEN, motion.IN_OUT,
+                       self._opened if on else self._closed)
+
+    def _release(self) -> None:
+        self._limit(self.inner, 0, self.FREE)
+        self._limit(self, 0, self.FREE)
+        if self._hold is not None:
+            self._hold.setMinimumHeight(0)
+
+    def _opened(self) -> None:
+        self._release()
+
+    def _closed(self) -> None:
+        self.hide()
+        self._release()
 
 
 def fade_in(widget: QWidget, ms: int = 180) -> None:
     """Мягкое появление при смене состояния (v2: движение только на смене состояний, 150–200 мс)."""
     from PySide6.QtCore import QPropertyAnimation
     from PySide6.QtWidgets import QGraphicsOpacityEffect
+    if not motion.enabled():
+        return
     eff = QGraphicsOpacityEffect(widget)
     widget.setGraphicsEffect(eff)
     anim = QPropertyAnimation(eff, b"opacity", widget)

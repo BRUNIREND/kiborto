@@ -13,6 +13,7 @@ log = logging.getLogger("settings")
 DEFAULTS: Dict[str, Any] = {
     "blender_path": "",      # пусто — встроенный bpy или найденный Blender 5.x
     "print_profile": "flashforge_ad5x",   # профиль печати, выбранный при прошлой выгрузке
+    "motion": "system",      # плавные переходы: system — как в системе, on / off — выбор в настройках
     "export_mount": True,    # выгружать вместе с деталями крепления
 }
 

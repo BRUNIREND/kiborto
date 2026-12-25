@@ -60,6 +60,7 @@ QToolTip {{ background: white; color: {TEXT}; border: 1px solid {LINE}; padding:
 }}
 #Card {{ background: {CARD}; border: 1px solid {CARD_BORDER}; border-radius: 16px; }}
 #ViewCard {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {VIEW_TOP}, stop:1 {VIEW_BOTTOM}); border: 1px solid {CARD_BORDER}; border-radius: 16px; }}
+#CardFlat, #DialogCardFlat {{ background: transparent; border: 1px solid transparent; border-radius: 16px; }}
 #DialogCard {{ background: #FAFBFF; border: 1px solid white; border-radius: 16px; }}
 
 #BrandSubtitle {{ color: {BRAND_SUB}; font-size: 19px; font-weight: 500; }}

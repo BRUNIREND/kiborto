@@ -6,7 +6,7 @@ import logging
 from typing import Optional
 
 from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtGui import QKeySequence, QShortcut
+from PySide6.QtGui import QKeySequence, QPainter, QShortcut
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from app.core import settings as settings_store
@@ -20,7 +20,7 @@ from app.ui.dialogs import HintDialog
 from app.ui.export_dialog import ExportDialog
 from app.ui.params_panel import ParamsPanel
 from app.ui.viewport import ViewportCard
-from app.ui.widgets import Card, MessageDialog, Toast, button, icon_button, label, separator
+from app.ui.widgets import Card, CardBack, MessageDialog, Toast, button, icon_button, label, separator
 
 log = logging.getLogger("editor")
 
@@ -92,6 +92,7 @@ class EditorScreen(QWidget):
         body.addWidget(self.panel, 40)
         body.addWidget(self.viewport, 60)
         root.addLayout(body, 1)
+        self._backs = [CardBack(self, self.top), CardBack(self, self.panel)]
 
         self.panel.paramEdited.connect(self._on_edit)
         self.panel.paramCommitted.connect(self._on_commit)
@@ -115,6 +116,12 @@ class EditorScreen(QWidget):
         self._refine.setSingleShot(True)
         self._refine.setInterval(REFINE_MS)
         self._refine.timeout.connect(self._request_refine)
+
+    def paintEvent(self, ev):
+        super().paintEvent(ev)
+        p = QPainter(self)
+        for back in self._backs:
+            back.paint(p)
 
     def _save_advanced(self, on: bool) -> None:
         data = self._settings_ref()

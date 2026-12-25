@@ -10,14 +10,20 @@ import logging
 from typing import Optional
 
 import numpy as np
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEvent, QPoint, QRect, Qt, QTimer
+from PySide6.QtGui import QImage, QPainter, QPixmap
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QStackedWidget, QVBoxLayout, QWidget
 
-from app.ui import icons
+from app.ui import icons, motion
 from app.ui.theme import C
 from app.ui.widgets import Card, Pill, Spinner, Toggle, button, fade_in, icon_button, label, set_prop
 
 log = logging.getLogger("viewport")
+
+XRAY = 0.22            # непрозрачность стенки, когда показываем крепление
+BAND = 0.45            # непрозрачность полосы «Показать место»
+VIEW_ANGLE = 30.0      # угол обзора камеры в исходном ракурсе
+VIEW_DIR = (0.55, -1.0, 0.32)
 
 try:
     import pyvista as pv
@@ -34,6 +40,25 @@ def _rgb(hex_color: str) -> tuple:
     return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
 
 
+def orbit(offset: np.ndarray) -> tuple:
+    """Смещение камеры от центра → (азимут, высота над горизонтом, дальность), радианы."""
+    dist = float(np.linalg.norm(offset)) or 1e-9
+    return (float(np.arctan2(offset[1], offset[0])),
+            float(np.arcsin(np.clip(offset[2] / dist, -1.0, 1.0))), dist)
+
+
+def from_orbit(azimuth: float, elevation: float, dist: float) -> np.ndarray:
+    return dist * np.array([np.cos(elevation) * np.cos(azimuth), np.cos(elevation) * np.sin(azimuth),
+                            np.sin(elevation)])
+
+
+def blend_view(a: tuple, b: tuple, t: float) -> tuple:
+    """Промежуточный вид между a и b; азимут — по короткой дуге, дальность — равномерно по масштабу."""
+    turn = (b[1] - a[1] + np.pi) % (2 * np.pi) - np.pi
+    return (a[0] + (b[0] - a[0]) * t, a[1] + turn * t, a[2] + (b[2] - a[2]) * t,
+            a[3] * (b[3] / a[3]) ** t, a[4] + (b[4] - a[4]) * t)
+
+
 class ViewportCard(Card):
     def __init__(self, parent=None):
         super().__init__(parent, shadow=False, name="ViewCard")
@@ -45,6 +70,13 @@ class ViewportCard(Card):
         self._floor_actor = None
         self._has_view = False
         self._message_action = None
+        self._xray = False
+        self._cam_goal = None            # куда летит камера: (центр, азимут, высота, дальность, угол обзора)
+        self._closed = False
+        self._render_timer = QTimer(self)        # движения могут идти вместе — рисуем один раз на кадр
+        self._render_timer.setSingleShot(True)
+        self._render_timer.setInterval(0)
+        self._render_timer.timeout.connect(self._render_now)
 
         root = QVBoxLayout(self)
         root.setContentsMargins(18, 14, 14, 12)
@@ -97,7 +129,7 @@ class ViewportCard(Card):
         side.addSpacing(54)
         self.btn_in = icon_button(icons.PLUS, "Приблизить", 18, "ViewButton", lambda: self.zoom(1.25))
         self.btn_out = icon_button(icons.MINUS, "Отдалить", 18, "ViewButton", lambda: self.zoom(0.8))
-        self.btn_fit = icon_button(icons.FIT, "Исходный ракурс", 18, "ViewButton", self.reset_view)
+        self.btn_fit = icon_button(icons.FIT, "Исходный ракурс", 18, "ViewButton", lambda: self.reset_view())
         for b in (self.btn_in, self.btn_out, self.btn_fit):
             side.addWidget(b)
         side.addStretch(1)
@@ -171,7 +203,23 @@ class ViewportCard(Card):
         except Exception:
             log.debug("terrain style недоступен", exc_info=True)
         self._add_orientation_cube()
+        self.plotter.interactor.installEventFilter(self)
         self.stack.addWidget(self.plotter.interactor)
+
+    def eventFilter(self, obj, ev):
+        """Человек взялся за мышь — камера сразу его, подлёт прекращаем."""
+        if ev.type() in (QEvent.MouseButtonPress, QEvent.Wheel) and motion.running(self, "camera"):
+            motion.stop(self, "camera")
+            self._cam_goal = None
+        return False
+
+    def _render_now(self) -> None:
+        if self.plotter is not None and not self._closed:
+            self.plotter.render()
+
+    def _render_soon(self) -> None:
+        if not self._render_timer.isActive():
+            self._render_timer.start()
 
     def _add_orientation_cube(self):
         """Белый куб ориентации с буквами осей в углу, как на макете."""
@@ -255,18 +303,68 @@ class ViewportCard(Card):
                     diffuse=0.8, reset_camera=False)
             else:
                 self._mount.copy_from(parts, deep=True)
-                self._mount_actor.SetVisibility(not mount_stale)
+                self._show_mount(not mount_stale)
         elif self._mount_actor is not None:
             self._mount_actor.SetVisibility(False)
         self.legend.setVisible(n < len(triangles))
         self.mount_box.setVisible(n < len(triangles))
         self._update_floor()
         self._update_shadow()
+        cover = None
+        if self.stack.currentWidget() is self.message_page:      # «Подготовка модели…» растворяется в 3D
+            cover = motion.ScreenFade.cover(self.stack, self._grab_stack, by_user=False)
         self.stack.setCurrentWidget(self.plotter.interactor)
         if not self._has_view:
             self._has_view = True
-            self.reset_view()
+            self.reset_view(fly=False)
+            self._warm_up()
         self.plotter.render()
+        if cover is not None:
+            cover.leave()
+
+    def _warm_up(self) -> None:
+        """Видеокарта готовит прозрачность при первом включении (около 0,3 с). Делаем это заранее,
+        пока появляется модель, чтобы «Показать крепление» не подвисало."""
+        if self._xray:
+            return
+        prop = self._actor.GetProperty()
+        prop.SetOpacity(0.99)
+        self._peeling(True)
+        self.plotter.render()
+        self._peeling(False)
+        prop.SetOpacity(1.0)
+
+    def _grab_stack(self) -> QPixmap:
+        win = self.window()
+        return win.grab(QRect(self.stack.mapTo(win, QPoint(0, 0)), self.stack.size()))
+
+    def paint_3d(self, pixmap: QPixmap, root: QWidget) -> None:
+        """Дорисовать 3D-вид на снимок root: обычный grab() нативное окно OpenGL не захватывает."""
+        if self.plotter is None or self.stack.currentWidget() is not self.plotter.interactor:
+            return
+        img = self.plotter.screenshot(return_img=True)
+        h, w = img.shape[:2]
+        view = self.plotter.interactor
+        p = QPainter(pixmap)
+        p.drawImage(QRect(view.mapTo(root, QPoint(0, 0)), view.size()),
+                    QImage(img.tobytes(), w, h, 3 * w, QImage.Format_RGB888))
+        p.end()
+
+    def _show_mount(self, on: bool) -> None:
+        """Крепление сквозь прозрачную стенку проявляется; прячется сразу — старое торчало бы наружу."""
+        actor = self._mount_actor
+        was = bool(actor.GetVisibility())
+        prop = actor.GetProperty()
+        if not on:
+            motion.stop(self, "mount")
+            actor.SetVisibility(False)
+        elif not was:
+            actor.SetVisibility(True)
+            if self._xray:
+                motion.animate(self, "mount", lambda a: (prop.SetOpacity(a), self._render_soon()),
+                               0.0, 1.0, motion.SCREEN)
+            else:
+                prop.SetOpacity(1.0)
 
     def set_fit_problem(self, on: bool) -> None:
         """Крепление не помещается — стенка прозрачная, даже если переключатель выключен."""
@@ -277,19 +375,27 @@ class ViewportCard(Card):
         if self._actor is None:
             return
         on = self._fit_problem or self.mount_toggle.isChecked()
+        if on == self._xray:
+            return
+        self._xray = on
         prop = self._actor.GetProperty()
-        target = 0.22 if on else 1.0
-        if abs(prop.GetOpacity() - target) > 1e-3:
-            prop.SetOpacity(target)
-            if self.plotter is not None:
-                try:            # без послойной отрисовки дальняя стенка закрывает крепление
-                    if on:
-                        self.plotter.enable_depth_peeling(8, 0.0)
-                    else:
-                        self.plotter.disable_depth_peeling()
-                except Exception:
-                    log.debug("послойная прозрачность недоступна", exc_info=True)
-                self.plotter.render()
+        if on:                  # без послойной отрисовки дальняя стенка закрывает крепление
+            self._peeling(True)
+        motion.animate(self, "xray", lambda a: (prop.SetOpacity(a), self._render_soon()),
+                       prop.GetOpacity(), XRAY if on else 1.0, motion.SCREEN, motion.IN_OUT,
+                       None if on else lambda: self._peeling(False))
+
+    def _peeling(self, on: bool) -> None:
+        if self.plotter is None or self._closed:
+            return
+        try:
+            if on:
+                self.plotter.enable_depth_peeling(8, 0.0)
+            else:
+                self.plotter.disable_depth_peeling()
+        except Exception:
+            log.debug("послойная прозрачность недоступна", exc_info=True)
+        self._render_soon()
 
     def show_section(self, z_from_m: float, z_to_m: float) -> None:
         """«Показать место»: подсветить полосу высот, где крепление упирается, и навести на неё камеру."""
@@ -308,21 +414,18 @@ class ViewportCard(Card):
         b = (cx - r, cx + r, cy - r, cy + r)
         self.clear_section(render=False)
         self._section_actor = self.plotter.add_mesh(
-            slab, color=C.WARNING_BORDER, opacity=0.45, lighting=False, pickable=False, reset_camera=False)
+            slab, color=C.WARNING_BORDER, opacity=BAND, lighting=False, pickable=False, reset_camera=False)
+        band_prop = self._section_actor.GetProperty()
+        motion.animate(self, "band", lambda a: (band_prop.SetOpacity(a), self._render_soon()),
+                       0.0, BAND, motion.CAMERA)
         self.set_fit_problem(True)
         center = np.array([cx, cy, (z0 + z1) / 2])
         radius = max(r, 0.5 * (z1 - z0)) * 1.6
-        direction = np.array([0.55, -1.0, 0.45])
-        direction /= np.linalg.norm(direction)
-        cam = self.plotter.camera
-        dist = radius / np.sin(np.radians(cam.view_angle or 30.0) / 2) * 1.25
-        cam.focal_point = tuple(center)
-        cam.position = tuple(center + direction * dist)
-        cam.up = (0.0, 0.0, 1.0)
-        self.plotter.renderer.ResetCameraClippingRange()
-        self.plotter.render()
+        dist = radius / np.sin(np.radians(VIEW_ANGLE) / 2) * 1.25
+        self._look(center, (0.55, -1.0, 0.45), dist)
 
     def clear_section(self, render: bool = True) -> None:
+        motion.stop(self, "band")
         if self._section_actor is not None and self.plotter is not None:
             self.plotter.remove_actor(self._section_actor, render=render)
         self._section_actor = None
@@ -351,28 +454,59 @@ class ViewportCard(Card):
                                                   line_width=1, lighting=False, pickable=False,
                                                   reset_camera=False)
 
-    def reset_view(self):
+    # ── камера ────────────────────────────────────────────────────────
+    def _cam_now(self) -> tuple:
+        cam = self.plotter.camera
+        focal = np.array(cam.focal_point, dtype=float)
+        return (focal, *orbit(np.array(cam.position, dtype=float) - focal), float(cam.view_angle or VIEW_ANGLE))
+
+    def _set_cam(self, state: tuple) -> None:
+        focal, azimuth, elevation, dist, angle = state
+        cam = self.plotter.camera
+        cam.focal_point = tuple(focal)
+        cam.position = tuple(focal + from_orbit(azimuth, elevation, dist))
+        cam.up = (0.0, 0.0, 1.0)
+        cam.view_angle = angle
+        self.plotter.renderer.ResetCameraClippingRange()
+
+    def _look(self, center, direction, dist: float, fly: bool = True) -> None:
+        azimuth, elevation, _ = orbit(np.array(direction, dtype=float))
+        self._fly((np.array(center, dtype=float), azimuth, elevation, float(dist), VIEW_ANGLE), fly)
+
+    def _fly(self, goal: tuple, fly: bool = True, ms: int = motion.CAMERA) -> None:
+        """Подлёт к цели по дуге вокруг модели: сквозь стенку камера не проходит."""
+        if not fly or not self.isVisible():
+            motion.stop(self, "camera")
+            self._cam_goal = None
+            self._set_cam(goal)
+            self.plotter.render()
+            return
+        begin = self._cam_now()
+        self._cam_goal = goal
+
+        def landed():
+            self._cam_goal = None
+
+        motion.animate(self, "camera",
+                       lambda t: self._closed or (self._set_cam(blend_view(begin, goal, t)), self._render_soon()),
+                       0.0, 1.0, ms, motion.IN_OUT, landed)
+
+    def reset_view(self, fly: bool = True):
         """Исходный ракурс: камера смотрит на модель спереди-сбоку-сверху, модель занимает ~80% высоты."""
         if self.plotter is None or self._mesh is None:
             return
         b = self._mesh.bounds
         center = np.array([(b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2])
         radius = 0.5 * float(np.linalg.norm([b[1] - b[0], b[3] - b[2], b[5] - b[4]]))
-        direction = np.array([0.55, -1.0, 0.32])
-        direction /= np.linalg.norm(direction)
-        cam = self.plotter.camera
-        angle = np.radians(cam.view_angle or 30.0)
-        dist = radius / np.sin(angle / 2) * 1.18
-        cam.focal_point = tuple(center)
-        cam.position = tuple(center + direction * dist)
-        cam.up = (0.0, 0.0, 1.0)
-        self.plotter.renderer.ResetCameraClippingRange()
-        self.plotter.render()
+        dist = radius / np.sin(np.radians(VIEW_ANGLE) / 2) * 1.18
+        self._look(center, VIEW_DIR, dist, fly)
 
     def zoom(self, factor: float):
         if self.plotter is not None and self._mesh is not None:
-            self.plotter.camera.zoom(factor)
-            self.plotter.render()
+            # от цели, а не от текущего кадра: три быстрых нажатия — три шага масштаба
+            focal, azimuth, elevation, dist, angle = self._cam_goal or self._cam_now()
+            angle = min(max(angle / factor, 1.0), 100.0)
+            self._fly((focal, azimuth, elevation, dist, angle), ms=motion.BASE)
 
     # ── состояние ─────────────────────────────────────────────────────
     def set_busy(self, text: Optional[str]) -> None:
@@ -442,6 +576,8 @@ class ViewportCard(Card):
         return self._mesh is not None
 
     def close_plotter(self):
+        self._closed = True
+        self._render_timer.stop()
         if self.plotter is not None:
             try:
                 self.plotter.close()
