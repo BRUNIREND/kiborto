@@ -1,6 +1,6 @@
 {
  "meta": {
-  "commit": "a0856d2",
+  "commit": "8b777ea",
   "branch": "feature/blender-engine-ui",
   "date": "2026-12-25",
   "missing": []
@@ -75,7 +75,7 @@
     "ParamCatalog",
     "fmt"
    ],
-   "deg": 13
+   "deg": 14
   },
   {
    "id": "app.core.repository",
@@ -115,6 +115,18 @@
     "save"
    ],
    "deg": 5
+  },
+  {
+   "id": "app.devtools.check_model",
+   "label": "check_model",
+   "file": "app/devtools/check_model.py",
+   "layer": "devtools",
+   "loc": 45,
+   "desc": "Проверка shell.blend настоящим Blender: входы, детали, замкнутые сетки; шаг сборки на GitHub.",
+   "symbols": [
+    "main"
+   ],
+   "deg": 4
   },
   {
    "id": "app.devtools.probe_quality",
@@ -234,7 +246,7 @@
     "section_points",
     "fit_check"
    ],
-   "deg": 12
+   "deg": 13
   },
   {
    "id": "app.export.print_profiles",
@@ -267,7 +279,7 @@
     "check_printer",
     "write_3mf"
    ],
-   "deg": 6
+   "deg": 7
   },
   {
    "id": "app.paths",
@@ -285,7 +297,7 @@
     "database_path",
     "settings_path"
    ],
-   "deg": 12
+   "deg": 13
   },
   {
    "id": "app.ui.dialogs",
@@ -772,6 +784,30 @@
   },
   {
    "source": "app.core.settings",
+   "target": "app.paths",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.devtools.check_model",
+   "target": "app.core.params",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.devtools.check_model",
+   "target": "app.engine.worker",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.devtools.check_model",
+   "target": "app.export.threemf",
+   "kind": "imports",
+   "why": "импорт"
+  },
+  {
+   "source": "app.devtools.check_model",
    "target": "app.paths",
    "kind": "imports",
    "why": "импорт"

@@ -76,6 +76,14 @@ jobs:
           WORK: ${{ runner.temp }}\KibortoBuild
         run: call scripts\build\build_win.bat
 
+      - name: Модель открывается в Blender
+        shell: pwsh
+        env:
+          PYTHONUTF8: "1"
+        run: |
+          & "${{ runner.temp }}\KibortoBuild\venv\Scripts\python.exe" -m app.devtools.check_model
+          exit $LASTEXITCODE
+
       - name: Журнал сборки
         if: always()
         shell: pwsh

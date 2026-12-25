@@ -1,6 +1,6 @@
 # CODEMAP — Kiborto
 
-Сгенерировано `scripts/dev/build_map.py` — ветка `feature/blender-engine-ui`, коммит `a0856d2`, 2026-12-25. 33 модулей, 6149 строк. Не править руками: поправь код или `scripts/dev/map_extras.json` и перезапусти.
+Сгенерировано `scripts/dev/build_map.py` — ветка `feature/blender-engine-ui`, коммит `8b777ea`, 2026-12-25. 34 модулей, 6194 строк. Не править руками: поправь код или `scripts/dev/map_extras.json` и перезапусти.
 
 Окно (PySide6) и расчёт формы — разные процессы: `engine/client` запускает `engine/worker` (в сборке это тот же `main.py --geometry-worker`) и обменивается кадрами через stdin/stdout. Воркер открывает `assets/shell.blend` и отдаёт треугольники и результат проверки крепления. Поля врача, входы модели и проверка крепления описаны в `app/config/params.json`.
 
@@ -181,7 +181,7 @@ SVG-иконки и логотип.
   методы: __init__, load, get, ids, basic, advanced, defaults, parse, check_value, check_rules, engine_inputs
 - `fmt()` :184 — Число без лишних нулей: 360 → '360', 12.5 → '12,5'.
 - импортирует: paths
-- импортируют: core.fit, core.session, devtools.probe_quality, devtools.scan_limits, export.threemf, ui.dialogs, ui.editor_screen, ui.main_window, ui.measure_diagram, ui.params_panel, tests.test_core
+- импортируют: core.fit, core.session, devtools.check_model, devtools.probe_quality, devtools.scan_limits, export.threemf, ui.dialogs, ui.editor_screen, ui.main_window, ui.measure_diagram, ui.params_panel, tests.test_core
 - при работе/сборке: → params.json (каталог параметров)
 
 ### `app/core/repository.py` — 120 стр.
@@ -218,7 +218,7 @@ SVG-иконки и логотип.
 - `logs_dir()` :48
 - `database_path()` :54
 - `settings_path()` :58
-- импортируют: main.py, core.assembly, core.params, core.settings, engine.locate, export.print_profiles, ui.dialogs, ui.icons, ui.main_window, ui.measure_diagram, ui.theme, tests.test_core
+- импортируют: main.py, core.assembly, core.params, core.settings, devtools.check_model, engine.locate, export.print_profiles, ui.dialogs, ui.icons, ui.main_window, ui.measure_diagram, ui.theme, tests.test_core
 
 ## Движок
 
@@ -278,7 +278,7 @@ SVG-иконки и логотип.
 - `section_points()` :431 — Точки пересечения сетки плоскостью Z = z (концы отрезков сечения).
 - `fit_check()` :450 — Помещается ли крепление внутрь оболочки.
 - импортирует: engine.protocol
-- импортируют: main.py, devtools.probe_quality, devtools.scan_limits, engine.fake_worker, tests.test_core
+- импортируют: main.py, devtools.check_model, devtools.probe_quality, devtools.scan_limits, engine.fake_worker, tests.test_core
 - при работе/сборке: → shell.blend (открывает модель); → Blender bpy 5.2 (считает геометрию); → params.json (engine: объекты, входы, качество, fit_check); ← engine.client (запускает процессом, кадры через stdin/stdout); ← engine.locate (выбирает способ запуска); ← main.py (режим --geometry-worker в сборке)
 
 ## Выгрузка
@@ -313,10 +313,15 @@ SVG-иконки и логотип.
 - `_universal()` :181 — 3MF Core: столов в стандарте нет, поэтому детали стоят рядом, слайсер разложит их сам.
 - `_project()` :194 — Проект OrcaSlicer / Bambu Studio с настройками из профиля.
 - импортирует: core.params, export.print_profiles
-- импортируют: devtools.scan_limits, ui.export_dialog, tests.test_core
+- импортируют: devtools.check_model, devtools.scan_limits, ui.export_dialog, tests.test_core
 - при работе/сборке: → Файл 3MF (3MF)
 
 ## Инструменты
+
+### `app/devtools/check_model.py` — 45 стр.
+Проверка shell.blend настоящим Blender: входы, детали, замкнутые сетки; шаг сборки на GitHub.
+- `main()` :14
+- импортирует: core.params, engine.worker, export.threemf, paths
 
 ### `app/devtools/probe_quality.py` — 94 стр.
 Пробник модели в Blender: время, треугольники, габарит, проверка крепления.
