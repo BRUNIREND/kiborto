@@ -116,7 +116,9 @@ class ParamsPanel(Card):
         column.setContentsMargins(0, 0, 4, 0)
         column.setSpacing(4)
         grid = self._make_grid()
-        column.addLayout(grid)
+        basic = QWidget()                       # виджет, а не просто сетка: его высоту нельзя сжать,
+        basic.setLayout(grid)                   # иначе поля вздрагивают, пока раздвигается «Расширенный»
+        column.addWidget(basic)
         self.rows: Dict[str, ParamRow] = {}
         row = 0
         for p in catalog.basic():

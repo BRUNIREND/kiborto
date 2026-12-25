@@ -11,10 +11,11 @@ from __future__ import annotations
 import logging
 import os
 import sys
+import time
 from functools import lru_cache
 from typing import Callable, Optional
 
-from PySide6.QtCore import QEasingCurve, QObject, QPoint, QRect, Qt, QVariantAnimation
+from PySide6.QtCore import QEasingCurve, QObject, QPoint, QRect, Qt, QTimer
 from PySide6.QtGui import QPainter, QPixmap
 from PySide6.QtWidgets import QApplication, QWidget
 
@@ -68,21 +69,54 @@ def enabled() -> bool:
     return not (sys.platform == "darwin" and _mac_reduced())
 
 
-def _forget(owner: QObject, key: str, anim) -> None:
-    bag = getattr(owner, "_motions", {})
-    if bag.get(key) is anim:
-        del bag[key]
-    if anim in _live:
-        _live.remove(anim)
+class _Run(QObject):
+    """Одно движение. Свой счёт времени вместо QVariantAnimation: первый кадр окна бывает тяжёлым
+    (сотня мс), и часы Qt за это время съедали половину перехода. Здесь за тик проходит не больше MAX_STEP."""
+    MAX_STEP = 0.034
+
+    def __init__(self, owner: QObject, key: str, step, start: float, end: float, ms: int, curve, done):
+        super().__init__(owner)
+        self._owner, self._key, self._step, self._done = owner, key, step, done
+        self._start, self._end, self._total = start, end, ms / 1000.0
+        self._curve = QEasingCurve(curve)
+        self._spent, self._last = 0.0, time.perf_counter()
+        self._timer = QTimer(self)
+        self._timer.setTimerType(Qt.PreciseTimer)
+        self._timer.setInterval(12)
+        self._timer.timeout.connect(self._tick)
+        self._timer.start()
+
+    def _tick(self) -> None:
+        now = time.perf_counter()
+        self._spent += min(now - self._last, self.MAX_STEP)
+        self._last = now
+        if self._spent >= self._total:
+            self.finish()
+        else:
+            t = self._curve.valueForProgress(self._spent / self._total)
+            self._step(self._start + (self._end - self._start) * t)
+
+    def drop(self) -> None:
+        self._timer.stop()
+        bag = getattr(self._owner, "_motions", {})
+        if bag.get(self._key) is self:
+            del bag[self._key]
+        if self in _live:
+            _live.remove(self)
+        self.deleteLater()
+
+    def finish(self) -> None:
+        self.drop()
+        self._step(self._end)
+        if self._done:
+            self._done()
 
 
 def stop(owner: QObject, key: str) -> None:
     """Остановить движение там, где оно сейчас (done не вызывается)."""
-    anim = getattr(owner, "_motions", {}).get(key)
-    if anim is not None:
-        _forget(owner, key, anim)
-        anim.stop()
-        anim.deleteLater()
+    run = getattr(owner, "_motions", {}).get(key)
+    if run is not None:
+        run.drop()
 
 
 def running(owner: QObject, key: str) -> bool:
@@ -99,36 +133,21 @@ def animate(owner: QObject, key: str, step: Callable[[float], None], start: floa
             done()
         return
     step(start)
-    anim = QVariantAnimation(owner)
-    anim.setStartValue(float(start))
-    anim.setEndValue(float(end))
-    anim.setDuration(ms)
-    anim.setEasingCurve(QEasingCurve(curve))
+    run = _Run(owner, key, step, float(start), float(end), ms, curve, done)
     if not hasattr(owner, "_motions"):
         owner._motions = {}
-    owner._motions[key] = anim
-    _live.append(anim)
-
-    def finish():
-        _forget(owner, key, anim)
-        anim.deleteLater()
-        step(float(end))
-        if done:
-            done()
-
-    anim.valueChanged.connect(lambda v: step(float(v)))
-    anim.finished.connect(finish)
-    anim.start()
+    owner._motions[key] = run
+    _live.append(run)
 
 
 def settle() -> None:
     """Довести все переходы до конца сразу (нужно фототуру перед снимком)."""
-    for anim in list(_live):
+    for run in list(_live):
         try:
-            anim.setCurrentTime(anim.duration())
-        except RuntimeError:                      # владелец уже удалён вместе с анимацией
-            if anim in _live:
-                _live.remove(anim)
+            run.finish()
+        except RuntimeError:                      # владелец уже удалён вместе с движением
+            if run in _live:
+                _live.remove(run)
 
 
 # ── снимки экрана для переходов ───────────────────────────────────────
@@ -144,10 +163,13 @@ class ScreenFade(QWidget):
         self.setAttribute(Qt.WA_ShowWithoutActivating)
         self.setAttribute(Qt.WA_OpaquePaintEvent)
         self._shot = shot
-        self.setGeometry(QRect(area.mapToGlobal(QPoint(0, 0)), area.size()))
+        full = QRect(area.mapToGlobal(QPoint(0, 0)), area.size())
+        seen = full.intersected(area.screen().availableGeometry())      # не накрывать панель задач
+        self._full = QRect(full.topLeft() - seen.topLeft(), full.size())
+        self.setGeometry(seen)
 
     def paintEvent(self, _):
-        QPainter(self).drawPixmap(self.rect(), self._shot)
+        QPainter(self).drawPixmap(self._full, self._shot)
 
     @classmethod
     def cover(cls, area: QWidget, shot: Callable[[], QPixmap], by_user: bool = True) -> Optional["ScreenFade"]:

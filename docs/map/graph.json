@@ -1,6 +1,6 @@
 {
  "meta": {
-  "commit": "3c3f72e",
+  "commit": "21083f4",
   "branch": "feature/animations",
   "date": "2026-12-25",
   "missing": []
@@ -387,11 +387,12 @@
    "label": "motion",
    "file": "app/ui/motion.py",
    "layer": "ui",
-   "loc": 200,
+   "loc": 222,
    "desc": "Короткие переходы: animate/settle, растворение экранов снимком; уважает системную настройку анимации.",
    "symbols": [
     "set_mode",
     "enabled",
+    "_Run",
     "stop",
     "running",
     "animate",
@@ -419,7 +420,7 @@
    "label": "params_panel",
    "file": "app/ui/params_panel.py",
    "layer": "ui",
-   "loc": 214,
+   "loc": 216,
    "desc": "Поля параметров (диапазон, «не подтверждено», ошибка с иконкой), «Расширенный», плашка проверки крепления с «Показать место».",
    "symbols": [
     "ParamRow",
