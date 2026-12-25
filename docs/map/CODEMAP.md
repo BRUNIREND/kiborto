@@ -1,6 +1,6 @@
 # CODEMAP — Kiborto
 
-Сгенерировано `scripts/dev/build_map.py` — ветка `feature/blender-engine-ui`, коммит `3df6282`, 2026-12-24. 33 модулей, 6138 строк. Не править руками: поправь код или `scripts/dev/map_extras.json` и перезапусти.
+Сгенерировано `scripts/dev/build_map.py` — ветка `feature/blender-engine-ui`, коммит `a0856d2`, 2026-12-25. 33 модулей, 6149 строк. Не править руками: поправь код или `scripts/dev/map_extras.json` и перезапусти.
 
 Окно (PySide6) и расчёт формы — разные процессы: `engine/client` запускает `engine/worker` (в сборке это тот же `main.py --geometry-worker`) и обменивается кадрами через stdin/stdout. Воркер открывает `assets/shell.blend` и отдаёт треугольники и результат проверки крепления. Поля врача, входы модели и проверка крепления описаны в `app/config/params.json`.
 
@@ -334,11 +334,11 @@ SVG-иконки и логотип.
 - `main()` :213
 - импортирует: engine.worker, core.fit, core.params, engine.locate, export.threemf
 
-### `app/devtools/screenshot_tour.py` — 356 стр.
+### `app/devtools/screenshot_tour.py` — 367 стр.
 Фототур: приложение само проходит экраны и снимает скриншоты.
 - `prepare_data_dir()` :30 — Временная папка данных — вызывать до создания главного окна.
 - class `Tour` :37  
-  методы: __init__, run, next, later, shot, seed, start, new_dialog, open_dialog, guide, settings_dialog, editor_loading, toast, editor, wait_model, editor_shot, live_edit, editor_live, hint, all_hints, errors, advanced, assembly, show_mount, fit_fail, fit_shot, fit_place, fit_restore, export_confirm, unsaved, export_run, wait_export, final_quality, wait_idle, finish
+  методы: __init__, run, next, later, hide_user_paths, shot, seed, start, new_dialog, open_dialog, guide, settings_dialog, editor_loading, toast, editor, wait_model, editor_shot, live_edit, editor_live, hint, all_hints, errors, advanced, assembly, show_mount, fit_fail, fit_shot, fit_place, fit_restore, export_confirm, unsaved, export_run, wait_export, final_quality, wait_idle, finish
 - импортирует: core.session, ui.dialogs, ui.widgets, core.assembly, ui.export_dialog
 - импортируют: main.py
 

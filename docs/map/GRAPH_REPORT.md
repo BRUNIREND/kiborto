@@ -1,6 +1,6 @@
 # Обзор карты проекта Kiborto
 
-Ветка `feature/blender-engine-ui`, коммит `3df6282`, 2026-12-24. 33 модулей Python, 6138 строк, 50 узлов, 133 связей. Подробно — `CODEMAP.md`, интерактивно — `graph.html`.
+Ветка `feature/blender-engine-ui`, коммит `a0856d2`, 2026-12-25. 33 модулей Python, 6149 строк, 50 узлов, 133 связей. Подробно — `CODEMAP.md`, интерактивно — `graph.html`.
 
 ## Слои
 
@@ -11,7 +11,7 @@
 | Ядро | 7 | 654 |
 | Движок | 5 | 1099 |
 | Выгрузка | 2 | 374 |
-| Инструменты | 5 | 684 |
+| Инструменты | 5 | 695 |
 | Тесты | 3 | 507 |
 | Данные | 6 | — |
 | Внешнее | 3 | — |
@@ -35,8 +35,8 @@
 - `app/engine/worker.py` — 531 строк
 - `app/ui/viewport.py` — 449 строк
 - `app/ui/widgets.py` — 382 строк
+- `app/devtools/screenshot_tour.py` — 367 строк
 - `tests/test_core.py` — 358 строк
-- `app/devtools/screenshot_tour.py` — 356 строк
 
 ## Потоки
 

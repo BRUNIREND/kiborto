@@ -16,7 +16,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, QPoint, QRect, QTimer
 from PySide6.QtGui import QImage, QPainter
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QLabel
 
 log = logging.getLogger("tour")
 
@@ -67,7 +67,18 @@ class Tour(QObject):
         QTimer.singleShot(ms, self.next)
 
     # ── снимок окна с 3D и модальным окном поверх ─────────────────────
+    @staticmethod
+    def hide_user_paths(root) -> None:
+        """Скриншоты лежат в публичном репозитории: имя пользователя компьютера в путях прячем."""
+        home = str(Path.home())
+        for lb in root.findChildren(QLabel):
+            if home in lb.text():
+                lb.setText(lb.text().replace(home, "C:\\Users\\doctor"))
+
     def shot(self, name: str, overlay=None):
+        self.hide_user_paths(self.w)
+        if overlay is not None:
+            self.hide_user_paths(overlay)
         QApplication.processEvents()
         pm = self.w.grab()
         p = QPainter(pm)

@@ -4,9 +4,16 @@ name: build
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
   push:
-    branches: [main, feature/blender-engine-ui]
+    branches: [main]
     tags: ["v*"]
+
+# новый пуш в тот же PR отменяет прошлую сборку
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   macos-arm64:

@@ -1,6 +1,5 @@
 # Kiborto — установка, сборка на Mac и работа с программой
 
-
 ## Установка
 
 Kiborto ставится распаковкой архива: Blender, Python и другие программы на компьютер врача ставить не нужно, модуль расчёта формы уже внутри. Нужен интернет только для скачивания архива.
@@ -37,16 +36,15 @@ Kiborto ставится распаковкой архива: Blender, Python и
 
 1. Инструменты разработчика Apple (в них git): `xcode-select --install`.
 2. Python 3.13 — с [python.org](https://www.python.org/downloads/macos/) или `brew install python@3.13`. Другая версия не подойдёт: модуль `bpy` 5.2 выпускается только под 3.13.
-3. Доступ к репозиторию проекта на GitLab.
+3. Доступ к репозиторию проекта на GitHub.
 
 ### Сборка
 
-1. Скачайте проект и перейдите в рабочую ветку:
+1. Скачайте проект:
 
    ```bash
-   git clone <адрес репозитория на GitLab> kiborto
+   git clone https://github.com/BRUNIREND/kiborto.git kiborto
    cd kiborto
-   git checkout feature/blender-engine-ui
    ```
 2. Запустите сборку:
 

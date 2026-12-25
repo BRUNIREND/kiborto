@@ -1,8 +1,8 @@
 {
  "meta": {
-  "commit": "3df6282",
+  "commit": "a0856d2",
   "branch": "feature/blender-engine-ui",
-  "date": "2026-12-24",
+  "date": "2026-12-25",
   "missing": []
  },
  "layers": {
@@ -150,7 +150,7 @@
    "label": "screenshot_tour",
    "file": "app/devtools/screenshot_tour.py",
    "layer": "devtools",
-   "loc": 356,
+   "loc": 367,
    "desc": "Фототур: приложение само проходит экраны и снимает скриншоты.",
    "symbols": [
     "prepare_data_dir",
