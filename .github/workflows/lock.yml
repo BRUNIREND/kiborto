@@ -5,7 +5,7 @@ name: lock
 on:
   workflow_dispatch:
   push:
-    branches: [main, feature/blender-engine-ui]
+    branches-ignore: [main]   # в main прямых пушей нет: uv.lock обновляется в рабочей ветке
     paths: [pyproject.toml]
 
 permissions:
