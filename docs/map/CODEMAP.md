@@ -1,6 +1,6 @@
 # CODEMAP — Kiborto
 
-Сгенерировано `scripts/dev/build_map.py` — ветка `feature/animations`, коммит `21083f4`, 2026-12-25. 36 модулей, 6800 строк. Не править руками: поправь код или `scripts/dev/map_extras.json` и перезапусти.
+Сгенерировано `scripts/dev/build_map.py` — ветка `feature/animations`, коммит `7079bff`, 2026-12-25. 36 модулей, 6815 строк. Не править руками: поправь код или `scripts/dev/map_extras.json` и перезапусти.
 
 Окно (PySide6) и расчёт формы — разные процессы: `engine/client` запускает `engine/worker` (в сборке это тот же `main.py --geometry-worker`) и обменивается кадрами через stdin/stdout. Воркер открывает `assets/shell.blend` и отдаёт треугольники и результат проверки крепления. Поля врача, входы модели и проверка крепления описаны в `app/config/params.json`.
 
@@ -127,19 +127,19 @@ SVG-иконки и логотип.
 - импортирует: paths, ui.palette
 - импортируют: main.py, ui.export_dialog, ui.measure_diagram, ui.viewport, ui.widgets
 
-### `app/ui/viewport.py` — 572 стр.
+### `app/ui/viewport.py` — 585 стр.
 3D на PyVista/VTK: оболочка и крепление, легенда, индикатор расчёта, подсветка проблемного сечения.
 - `_rgb()` :38
 - `orbit()` :43 — Смещение камеры от центра → (азимут, высота над горизонтом, дальность), радианы.
 - `from_orbit()` :50
 - `blend_view()` :55 — Промежуточный вид между a и b; азимут — по короткой дуге, дальность — равномерно по масштабу.
 - class `ViewportCard` :62  
-  методы: __init__, _init_plotter, eventFilter, _render_now, _render_soon, _add_orientation_cube, _update_shadow, set_mesh, _grab_stack, paint_3d, _show_mount, set_fit_problem, _apply_xray, _peeling, show_section, clear_section, _poly, _update_floor, _cam_now, _set_cam, _look, _fly, reset_view, zoom, set_busy, set_quality, _set_status, set_status_error, is_busy, set_demo, show_message, has_model, close_plotter
+  методы: __init__, _init_plotter, eventFilter, _render_now, _render_soon, _add_orientation_cube, _update_shadow, set_mesh, _warm_up, _grab_stack, paint_3d, _show_mount, set_fit_problem, _apply_xray, _peeling, show_section, clear_section, _poly, _update_floor, _cam_now, _set_cam, _look, _fly, reset_view, zoom, set_busy, set_quality, _set_status, set_status_error, is_busy, set_demo, show_message, has_model, close_plotter
 - импортирует: ui.icons, ui.motion, ui.theme, ui.widgets
 - импортируют: ui.editor_screen, tests.test_motion
 - при работе/сборке: → PyVista / VTK (рендер)
 
-### `app/ui/widgets.py` — 528 стр.
+### `app/ui/widgets.py` — 530 стр.
 Общие элементы: карточки, поля, модальные окна, тосты, переключатель.
 - `label()` :19
 - `separator()` :27
@@ -166,10 +166,10 @@ SVG-иконки и логотип.
   методы: __init__, _slide, _set_pos, paintEvent
 - class `Reveal` :407 — Раздвижной блок: содержимое не сжимается, а открывается сверху вниз.  
   методы: __init__, _limit, _set_height, set_open, _release, _opened, _closed
-- `fade_in()` :460 — Мягкое появление при смене состояния (v2: движение только на смене состояний, 150–200 мс).
-- class `FitBanner` :476 — Плашка «Крепление не помещается»: иконка, заголовок, текст и «Показать место».  
+- `fade_in()` :462 — Мягкое появление при смене состояния (v2: движение только на смене состояний, 150–200 мс).
+- class `FitBanner` :478 — Плашка «Крепление не помещается»: иконка, заголовок, текст и «Показать место».  
   методы: __init__, set_fit
-- class `Pill` :513 — Плашка-«таблетка» (индикатор расчёта, легенда): скругление рисуем сами — QSS у QFrame внутри  
+- class `Pill` :515 — Плашка-«таблетка» (индикатор расчёта, легенда): скругление рисуем сами — QSS у QFrame внутри  
   методы: __init__, paintEvent
 - импортирует: ui.icons, ui.motion, ui.theme
 - импортируют: devtools.screenshot_tour, ui.dialogs, ui.editor_screen, ui.export_dialog, ui.main_window, ui.params_panel, ui.start_screen, ui.viewport

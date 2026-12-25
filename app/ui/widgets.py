@@ -5,7 +5,7 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Callable, List, Optional
 
-from PySide6.QtCore import QEvent, QObject, QPoint, QRect, QRectF, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QCoreApplication, QEvent, QObject, QPoint, QRect, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QPainter, QPen, QPixmap, QRegion
 from PySide6.QtWidgets import (QAbstractButton, 
     QDialog, QFrame, QGraphicsDropShadowEffect, QHBoxLayout, QLabel, QLineEdit,
@@ -422,6 +422,8 @@ class Reveal(QWidget):
 
     def _set_height(self, h: float) -> None:
         self._limit(self, round(h), round(h))
+        # раскладку и область прокрутки обновить до отрисовки: иначе на кадр сжимаются соседние поля
+        QCoreApplication.sendPostedEvents(None, QEvent.LayoutRequest)
 
     def set_open(self, on: bool) -> None:
         now = self.height() if self.isVisible() else 0

@@ -1,6 +1,6 @@
 {
  "meta": {
-  "commit": "21083f4",
+  "commit": "7079bff",
   "branch": "feature/animations",
   "date": "2026-12-25",
   "missing": []
@@ -460,7 +460,7 @@
    "label": "viewport",
    "file": "app/ui/viewport.py",
    "layer": "ui",
-   "loc": 572,
+   "loc": 585,
    "desc": "3D на PyVista/VTK: оболочка и крепление, легенда, индикатор расчёта, подсветка проблемного сечения.",
    "symbols": [
     "orbit",
@@ -475,7 +475,7 @@
    "label": "widgets",
    "file": "app/ui/widgets.py",
    "layer": "ui",
-   "loc": 528,
+   "loc": 530,
    "desc": "Общие элементы: карточки, поля, модальные окна, тосты, переключатель.",
    "symbols": [
     "label",

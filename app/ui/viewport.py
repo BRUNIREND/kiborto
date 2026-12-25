@@ -317,9 +317,22 @@ class ViewportCard(Card):
         if not self._has_view:
             self._has_view = True
             self.reset_view(fly=False)
+            self._warm_up()
         self.plotter.render()
         if cover is not None:
             cover.leave()
+
+    def _warm_up(self) -> None:
+        """Видеокарта готовит прозрачность при первом включении (около 0,3 с). Делаем это заранее,
+        пока появляется модель, чтобы «Показать крепление» не подвисало."""
+        if self._xray:
+            return
+        prop = self._actor.GetProperty()
+        prop.SetOpacity(0.99)
+        self._peeling(True)
+        self.plotter.render()
+        self._peeling(False)
+        prop.SetOpacity(1.0)
 
     def _grab_stack(self) -> QPixmap:
         win = self.window()
