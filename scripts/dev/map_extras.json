@@ -1,0 +1,475 @@
+{
+ "_": "Ручная разметка для scripts/dev/build_map.py: описания модулей, файлы и программы вне кода, связи при работе и сборке, ключевые потоки. Модули без описания берут первую строку докстринга.",
+ "layers": {
+  "entry": "Запуск",
+  "ui": "Интерфейс",
+  "core": "Ядро",
+  "engine": "Движок",
+  "export": "Выгрузка",
+  "devtools": "Инструменты",
+  "tests": "Тесты",
+  "data": "Данные",
+  "external": "Внешнее",
+  "build": "Сборка"
+ },
+ "describe": {
+  "main": "Точка входа: окно, режимы --geometry-worker / --demo-worker / --screenshot-tour.",
+  "app.paths": "Пути к ресурсам (в сборке и из исходников) и к папке данных пользователя.",
+  "app.ui.main_window": "Главное окно: стартовый экран ↔ редактор; поднимает модуль расчёта и базу.",
+  "app.ui.editor_screen": "Редактор: панель параметров + 3D. Превью сразу, полное качество через 0,9 с, проверка крепления, выгрузка.",
+  "app.ui.params_panel": "Поля параметров (диапазон, «не подтверждено», ошибка с иконкой), «Расширенный», плашка проверки крепления с «Показать место».",
+  "app.ui.viewport": "3D на PyVista/VTK: оболочка и крепление, легенда, индикатор расчёта, подсветка проблемного сечения.",
+  "app.ui.dialogs": "Модальные окна: новый/открыть проект, подсказка замера, обучение, настройки.",
+  "app.ui.export_dialog": "Окно выгрузки 3MF: выбор принтера → подготовка → проверка под принтер → сохранение.",
+  "app.ui.widgets": "Общие элементы: карточки, поля, модальные окна, тосты, переключатель.",
+  "app.ui.theme": "Цвета, шрифт Manrope, таблица стилей по макетам.",
+  "app.ui.icons": "SVG-иконки и логотип.",
+  "app.ui.start_screen": "Стартовый экран: три карточки-действия.",
+  "app.ui.measure_diagram": "Рисунок к подсказке «?» (SVG или фото из assets/hints).",
+  "app.core.params": "Каталог параметров из params.json: разбор ввода, диапазоны, правила, перевод мм → входы модели.",
+  "app.devtools.check_model": "Проверка shell.blend настоящим Blender: входы, детали, замкнутые сетки; шаг сборки на GitHub.",
+  "app.core.assembly": "Инструкция по сборке из assembly.json: шаги для окна «Как собрать».",
+  "app.core.session": "Сессия проекта: значения, подтверждённость, ошибки полей.",
+  "app.core.repository": "Проекты пациентов в SQLite.",
+  "app.core.settings": "Настройки пользователя (JSON).",
+  "app.core.fit": "Текст для врача по проверке «крепление помещается».",
+  "app.engine.client": "Клиент воркера: запускает процесс, шлёт запросы, последний запрос выигрывает.",
+  "app.engine.protocol": "Бинарные кадры через stdin/stdout: HELO/BULD/MESH/FAIL/QUIT.",
+  "app.engine.worker": "Воркер внутри Blender: ставит входы модели, считает оболочку и крепление, fit_check, отдаёт треугольники.",
+  "app.engine.locate": "Как запускать воркер: сборка, bpy, установленный Blender или демо.",
+  "app.engine.fake_worker": "Демо-воркер без Blender: упрощённая оболочка и кольцо (для тестов и интерфейса).",
+  "app.devtools.screenshot_tour": "Фототур: приложение само проходит экраны и снимает скриншоты.",
+  "app.devtools.probe_quality": "Пробник модели в Blender: время, треугольники, габарит, проверка крепления.",
+  "tests.test_core": "Тесты: каталог, сессия, база, STL, протокол, воркер на поддельном bpy, проверка крепления.",
+  "tests.fake_bpy.bpy": "Поддельный bpy для тестов воркера без Blender.",
+  "app.ui.palette": "Палитра по ролям без Qt (редизайн v2) и пары для проверки контраста WCAG.",
+  "tests.test_contrast": "Тест контраста цветов темы (WCAG) и заголовка/высот проверки крепления.",
+  "app.export.threemf": "Запись 3MF: объекты, столы, материалы; проверка под принтер, заделка мелких дырок.",
+  "app.export.print_profiles": "Профили печати: встроенные, пользовательские, импорт из проекта OrcaSlicer / Bambu Studio.",
+  "app.devtools.scan_limits": "Поиск безопасных границ параметров на настоящей модели в Blender."
+ },
+ "nodes": [
+  {
+   "id": "params.json",
+   "file": "app/config/params.json",
+   "layer": "data",
+   "desc": "Все параметры: подписи, диапазоны, подсказки, входы модели, проверка крепления, режимы качества."
+  },
+  {
+   "id": "shell.blend",
+   "file": "assets/shell.blend",
+   "layer": "data",
+   "desc": "3D-модель от 23.12.2026: оболочка «Голень • новая • 4 сечения» + крепление с рычагом."
+  },
+  {
+   "id": "projects.db",
+   "file": "%APPDATA%/Kiborto/Shell/projects.db",
+   "layer": "data",
+   "desc": "SQLite с проектами пациентов."
+  },
+  {
+   "id": "settings.json",
+   "file": "%APPDATA%/Kiborto/Shell/settings.json",
+   "layer": "data",
+   "desc": "Настройки: профиль печати, путь к Blender, расширенный режим."
+  },
+  {
+   "id": "Файл 3MF",
+   "file": "файл, выбранный врачом",
+   "layer": "data",
+   "desc": "Результат выгрузки: оболочка и детали крепления, с настройками печати или без."
+  },
+  {
+   "id": "Blender bpy 5.2",
+   "file": "pyproject.toml → группа engine",
+   "layer": "external",
+   "desc": "Blender как Python-модуль, внутри сборки (~350 МБ)."
+  },
+  {
+   "id": "PySide6",
+   "file": "pyproject.toml",
+   "layer": "external",
+   "desc": "Qt Widgets — весь интерфейс."
+  },
+  {
+   "id": "PyVista / VTK",
+   "file": "pyproject.toml",
+   "layer": "external",
+   "desc": "3D-просмотр."
+  },
+  {
+   "id": "kiborto.spec",
+   "file": "scripts/build/kiborto.spec",
+   "layer": "build",
+   "desc": "PyInstaller: Kiborto.exe + KibortoEngine.exe, bpy и ресурсы внутрь, Info.plist для Mac."
+  },
+  {
+   "id": "build_win.bat",
+   "file": "scripts/build/build_win.bat",
+   "layer": "build",
+   "desc": "Сборка Windows: uv sync → тесты → PyInstaller → release/Kiborto-win-x64.zip."
+  },
+  {
+   "id": "build_mac.sh",
+   "file": "scripts/build/build_mac.sh",
+   "layer": "build",
+   "desc": "Сборка macOS arm64: то же + ad-hoc подпись."
+  },
+  {
+   "id": "build.yml",
+   "file": ".github/workflows/build.yml",
+   "layer": "build",
+   "desc": "GitHub Actions: обе сборки на каждый пуш, проверка Info.plist."
+  },
+  {
+   "id": "lock.yml",
+   "file": ".github/workflows/lock.yml",
+   "layer": "build",
+   "desc": "GitHub Actions: обновляет uv.lock при изменении pyproject.toml."
+  },
+  {
+   "id": "pyproject + uv.lock",
+   "file": "pyproject.toml, uv.lock",
+   "layer": "build",
+   "desc": "Зависимости: основные + группы engine / dev / build."
+  },
+  {
+   "id": "screenshot_tour.bat",
+   "file": "scripts/dev/screenshot_tour.bat",
+   "layer": "devtools",
+   "desc": "Запуск фототура."
+  },
+  {
+   "id": "probe_quality.bat",
+   "file": "scripts/dev/probe_quality.bat",
+   "layer": "devtools",
+   "desc": "Запуск пробника модели."
+  },
+  {
+   "id": "print_profiles",
+   "file": "app/config/print_profiles/, папка данных",
+   "layer": "data",
+   "desc": "Настройки принтера и материалов из проектов слайсера (JSON)."
+  }
+ ],
+ "edges": [
+  {
+   "source": "app.engine.client",
+   "target": "app.engine.worker",
+   "kind": "runtime",
+   "why": "запускает процессом, кадры через stdin/stdout"
+  },
+  {
+   "source": "app.engine.locate",
+   "target": "app.engine.worker",
+   "kind": "runtime",
+   "why": "выбирает способ запуска"
+  },
+  {
+   "source": "app.engine.worker",
+   "target": "shell.blend",
+   "kind": "reads",
+   "why": "открывает модель"
+  },
+  {
+   "source": "app.engine.worker",
+   "target": "Blender bpy 5.2",
+   "kind": "uses",
+   "why": "считает геометрию"
+  },
+  {
+   "source": "app.engine.worker",
+   "target": "params.json",
+   "kind": "reads",
+   "why": "engine: объекты, входы, качество, fit_check"
+  },
+  {
+   "source": "app.core.params",
+   "target": "params.json",
+   "kind": "reads",
+   "why": "каталог параметров"
+  },
+  {
+   "source": "app.core.repository",
+   "target": "projects.db",
+   "kind": "writes",
+   "why": "проекты"
+  },
+  {
+   "source": "app.core.settings",
+   "target": "settings.json",
+   "kind": "writes",
+   "why": "настройки"
+  },
+  {
+   "source": "app.ui.viewport",
+   "target": "PyVista / VTK",
+   "kind": "uses",
+   "why": "рендер"
+  },
+  {
+   "source": "app.ui.main_window",
+   "target": "PySide6",
+   "kind": "uses",
+   "why": "окно"
+  },
+  {
+   "source": "main",
+   "target": "app.engine.worker",
+   "kind": "runtime",
+   "why": "режим --geometry-worker в сборке"
+  },
+  {
+   "source": "kiborto.spec",
+   "target": "main",
+   "kind": "builds",
+   "why": "Kiborto.exe и KibortoEngine.exe"
+  },
+  {
+   "source": "kiborto.spec",
+   "target": "shell.blend",
+   "kind": "builds",
+   "why": "кладёт в сборку"
+  },
+  {
+   "source": "kiborto.spec",
+   "target": "Blender bpy 5.2",
+   "kind": "builds",
+   "why": "кладёт в сборку"
+  },
+  {
+   "source": "build_win.bat",
+   "target": "kiborto.spec",
+   "kind": "builds",
+   "why": "PyInstaller"
+  },
+  {
+   "source": "build_mac.sh",
+   "target": "kiborto.spec",
+   "kind": "builds",
+   "why": "PyInstaller"
+  },
+  {
+   "source": "build_win.bat",
+   "target": "pyproject + uv.lock",
+   "kind": "builds",
+   "why": "uv sync --locked"
+  },
+  {
+   "source": "build_mac.sh",
+   "target": "pyproject + uv.lock",
+   "kind": "builds",
+   "why": "uv sync --locked"
+  },
+  {
+   "source": "build.yml",
+   "target": "build_win.bat",
+   "kind": "builds",
+   "why": "CI Windows"
+  },
+  {
+   "source": "build.yml",
+   "target": "build_mac.sh",
+   "kind": "builds",
+   "why": "CI macOS"
+  },
+  {
+   "source": "lock.yml",
+   "target": "pyproject + uv.lock",
+   "kind": "builds",
+   "why": "uv lock"
+  },
+  {
+   "source": "screenshot_tour.bat",
+   "target": "main",
+   "kind": "runtime",
+   "why": "--screenshot-tour"
+  },
+  {
+   "source": "probe_quality.bat",
+   "target": "app.devtools.probe_quality",
+   "kind": "runtime",
+   "why": "запуск в Blender"
+  },
+  {
+   "source": "tests.test_core",
+   "target": "tests.fake_bpy.bpy",
+   "kind": "uses",
+   "why": "подменяет bpy"
+  },
+  {
+   "source": "app.export.threemf",
+   "target": "Файл 3MF",
+   "kind": "writes",
+   "why": "3MF"
+  },
+  {
+   "source": "app.export.print_profiles",
+   "target": "print_profiles",
+   "kind": "reads",
+   "why": "профили печати"
+  }
+ ],
+ "flows": [
+  {
+   "id": "edit",
+   "name": "Ввод замера → модель",
+   "steps": [
+    {
+     "node": "app.ui.params_panel",
+     "text": "Врач вводит значение в поле"
+    },
+    {
+     "node": "app.ui.editor_screen",
+     "text": "_on_edit: обновить сессию, запросить превью (через 150 мс)"
+    },
+    {
+     "node": "app.core.session",
+     "text": "Разбор и проверка: диапазон, правила; ошибка остаётся у поля"
+    },
+    {
+     "node": "app.core.params",
+     "text": "engine_inputs: мм → входы модели (Socket_N, mount:…, node:…)"
+    },
+    {
+     "node": "app.engine.client",
+     "text": "request_view: последний запрос выигрывает"
+    },
+    {
+     "node": "app.engine.protocol",
+     "text": "Кадр BULD в stdin воркера"
+    },
+    {
+     "node": "app.engine.worker",
+     "text": "build: входы в Blender, depsgraph, оболочка + крепление, fit_check"
+    },
+    {
+     "node": "shell.blend",
+     "text": "3D-модель считает геометрию"
+    },
+    {
+     "node": "app.engine.protocol",
+     "text": "Кадр MESH обратно: вершины, треугольники, meta.fit"
+    },
+    {
+     "node": "app.ui.viewport",
+     "text": "set_mesh: оболочка и крепление разными цветами"
+    },
+    {
+     "node": "app.core.fit",
+     "text": "describe: текст про помеху и минимальный обхват"
+    },
+    {
+     "node": "app.ui.params_panel",
+     "text": "set_fit: жёлтая плашка, если не помещается"
+    },
+    {
+     "node": "app.ui.viewport",
+     "text": "«Показать место»: show_section — полоса высот и камера на неё"
+    }
+   ]
+  },
+  {
+   "id": "export",
+   "name": "Выгрузка",
+   "steps": [
+    {
+     "node": "app.ui.params_panel",
+     "text": "Кнопка «Выгрузить 3MF»"
+    },
+    {
+     "node": "app.ui.editor_screen",
+     "text": "Проверка: неподтверждённые поля, помеха крепления — переспрос"
+    },
+    {
+     "node": "app.ui.export_dialog",
+     "text": "Выбор принтера и состава файла"
+    },
+    {
+     "node": "app.export.print_profiles",
+     "text": "Настройки выбранного принтера"
+    },
+    {
+     "node": "app.engine.client",
+     "text": "request_export: полное качество"
+    },
+    {
+     "node": "app.engine.worker",
+     "text": "Оболочка с гнёздами под магниты и детали крепления"
+    },
+    {
+     "node": "app.export.threemf",
+     "text": "Объекты, столы, материалы, проверка под принтер"
+    },
+    {
+     "node": "Файл 3MF",
+     "text": "Файл в выбранной папке"
+    }
+   ]
+  },
+  {
+   "id": "start",
+   "name": "Запуск программы",
+   "steps": [
+    {
+     "node": "main",
+     "text": "Логи, тема, режимы запуска"
+    },
+    {
+     "node": "app.paths",
+     "text": "Где ресурсы и папка данных"
+    },
+    {
+     "node": "app.ui.main_window",
+     "text": "Окно, база проектов, настройки"
+    },
+    {
+     "node": "app.engine.locate",
+     "text": "Сборка / bpy / Blender 5.x / демо"
+    },
+    {
+     "node": "app.engine.client",
+     "text": "Запуск воркера, ждёт READY"
+    },
+    {
+     "node": "app.engine.worker",
+     "text": "Открывает shell.blend, скрывает лишние объекты"
+    },
+    {
+     "node": "app.ui.start_screen",
+     "text": "Стартовый экран"
+    }
+   ]
+  },
+  {
+   "id": "build",
+   "name": "Сборка",
+   "steps": [
+    {
+     "node": "build.yml",
+     "text": "Пуш в GitHub — сборки Windows и macOS"
+    },
+    {
+     "node": "build_win.bat",
+     "text": "Или локально двойным щелчком"
+    },
+    {
+     "node": "pyproject + uv.lock",
+     "text": "uv sync --locked: точные версии"
+    },
+    {
+     "node": "tests.test_core",
+     "text": "Тесты"
+    },
+    {
+     "node": "kiborto.spec",
+     "text": "PyInstaller: два exe, bpy, модель, Info.plist"
+    },
+    {
+     "node": "main",
+     "text": "Внутри сборки: окно и воркер — один и тот же main.py"
+    }
+   ]
+  }
+ ]
+}

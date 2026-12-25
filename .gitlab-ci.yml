@@ -1,0 +1,49 @@
+# Сборка Kiborto в GitLab CI.
+# Windows: общие раннеры GitLab.com (saas-windows-medium-amd64).
+# macOS M1: раннеры GitLab.com для macOS доступны на тарифах Premium/Ultimate;
+#           иначе — свой раннер на любом Mac команды с тегом "macos-arm64".
+stages: [test, build]
+
+variables:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+test:
+  stage: test
+  image: python:3.13
+  script:
+    - pip install numpy pytest
+    - pytest -q tests
+
+build:windows:
+  stage: build
+  tags: [saas-windows-medium-amd64]
+  rules:
+    - if: $CI_COMMIT_TAG
+    - when: manual
+  script:
+    - choco install python313 -y --no-progress
+    - $env:Path = "C:\Python313;C:\Python313\Scripts;" + $env:Path
+    - cmd /c scripts\build\build_win.bat
+    - Get-Content logs/build_win_log.txt -Tail 40
+    - if (!(Test-Path release\Kiborto-win-x64.zip)) { exit 1 }
+  artifacts:
+    name: Kiborto-win-x64
+    paths: [release/Kiborto-win-x64.zip, logs/build_win_log.txt]
+    expire_in: 30 days
+    when: always
+
+build:macos:
+  stage: build
+  tags: [saas-macos-medium-m1]          # или свой раннер: tags: [macos-arm64]
+  image: macos-14-xcode-15
+  rules:
+    - if: $CI_COMMIT_TAG
+    - when: manual
+  script:
+    - brew install python@3.13
+    - PYBASE=$(brew --prefix python@3.13)/bin/python3.13 ./scripts/build/build_mac.sh
+  artifacts:
+    name: Kiborto-macos-arm64
+    paths: [release/Kiborto-macos-arm64.zip, logs/build_mac_log.txt]
+    expire_in: 30 days
+    when: always
